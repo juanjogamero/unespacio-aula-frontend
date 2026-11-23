@@ -1,0 +1,20 @@
+name: Exportar copia independiente Unespacio
+on:
+  push:
+    branches: [transfer-unespacio]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Empaquetar la copia del repositorio (sin historial git)
+        run: |
+          zip -qr /tmp/unespacio-source.zip . -x '.git/*' 'node_modules/*' 'dist/*'
+      - name: Guardar copia de fuentes
+        uses: actions/upload-artifact@v4
+        with:
+          name: unespacio-source-snapshot
+          path: /tmp/unespacio-source.zip
+          retention-days: 1
