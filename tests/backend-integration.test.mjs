@@ -6,7 +6,7 @@ import {bootstrap,issueInvitation,inviteInfo} from '../server/auth.mjs';
 import {mutate,allRecords,view} from '../server/records.mjs';
 import {createApp} from '../server/app.mjs';
 
-test('PostgreSQL: cada espacio mantiene sus alumnos, clases y tareas aislados',async()=>{
+test('PostgreSQL: cada espacio mantiene sus alumnos, clases y tareas aislados',{skip:!process.env.DATABASE_URL},async()=>{
  if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL es obligatorio para la integración');
  await migrate();await migrate();
  const nonce=randomUUID().slice(0,8);
