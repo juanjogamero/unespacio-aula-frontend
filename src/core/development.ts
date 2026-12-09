@@ -1,4 +1,4 @@
-import type {Gateway, Snapshot,Role,Session,Student,Group,Topic,Material,Assignment,Submission,Lesson,Notice,TopicInput,StudentInput,GroupInput,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput } from './types.js';
+import type {Gateway, Snapshot,Role,Session,Student,Group,Topic,Material,Assignment,Submission,Lesson,Notice,TopicInput,StudentInput,GroupInput,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,FinishLessonInput,NoticeInput } from './types.js';
 import {clampScore,safeExternalUrl,validateUpload} from './security.js';
 import {saveLocalFile,readLocalFile} from './local-files.js';
 const ACADEMY='academy-olivar';const PRIVATE='profesor-particular';
@@ -67,7 +67,7 @@ export class DevelopmentGateway implements Gateway {
    if(raw){const saved=JSON.parse(raw);
     if(saved&&['topics','materials','assignments','submissions','lessons','students','groups'].every(k=>Array.isArray(saved[k]))){
      topics.splice(0,topics.length,...saved.topics);materials.splice(0,materials.length,...saved.materials);
-     assignments.splice(0,assignments.length,...saved.assignments);submissions.splice(0,submissions.length,...saved.submissions);lessons.splice(0,lessons.length,...saved.lessons);students.splice(0,students.length,...saved.students);groups.splice(0,groups.length,...saved.groups);
+     assignments.splice(0,assignments.length,...saved.assignments);submissions.splice(0,submissions.length,...saved.submissions);lessons.splice(0,lessons.length,...saved.lessons);students.splice(0,students.length,...saved.students);groups.splice(0,groups.length,...saved.groups);if(Array.isArray(saved.notices))notices.splice(0,notices.length,...saved.notices);
      uid=Number.isSafeInteger(saved.uid)&&saved.uid>300?saved.uid:300;
     }
    }
@@ -75,7 +75,7 @@ export class DevelopmentGateway implements Gateway {
    if(r&&Object.prototype.hasOwnProperty.call(USERS,r))this.role=r as Role;
   }catch{ /* Datos ficticios dañados: conservar estado inicial */ }
  }
- private persist(){try{localStorage.setItem('unespacio.dev.data.v1',JSON.stringify({topics,materials,assignments,submissions,lessons,students,groups,uid}));}catch{throw new Error('El navegador no permite guardar cambios. Revisa el almacenamiento disponible.');}}
+ private persist(){try{localStorage.setItem('unespacio.dev.data.v1',JSON.stringify({topics,materials,assignments,submissions,lessons,students,groups,notices,uid}));}catch{throw new Error('El navegador no permite guardar cambios. Revisa el almacenamiento disponible.');}}
  signOut(){this.role=null;try{sessionStorage.removeItem('unespacio.dev.session.v1')}catch{}}
 
  private uploads=new Map<string,File>();
@@ -125,6 +125,53 @@ export class DevelopmentGateway implements Gateway {
  for(let i=0;i<total;i++){const a=new Date(start),b=new Date(end);a.setDate(start.getDate()+7*i);b.setDate(end.getDate()+7*i);lessons.push({id:`l${uid++}`,...input,start:fmt(a),end:fmt(b),recurring:!!input.recurring});}
  this.persist();}
  async updateLesson(id:string,input:LessonInput){this.requireTeacher();const lesson=lessons.find(x=>x.id===id);if(!lesson)throw new Error('Sesión no encontrada.');this.validateScope(lesson);Object.assign(lesson,input);this.persist();}
+
+ async updateStudent(id:string,input:StudentInput){
+  if(this.role!=='academy-admin'&&this.role!=='private-teacher')throw new Error('No tienes permiso para modificar alumnos.');
+  const student=students.find(x=>x.id===id);if(!student||student.workspaceId!==(this.role==='private-teacher'?PRIVATE:ACADEMY))throw new Error('Alumno no disponible.');
+  const name=input.name.trim(),level=input.level.trim(),subjects=[...new Set(input.subjects.map(x=>x.trim()).filter(Boolean))];
+  if(name.length<3||name.length>120||!level||!subjects.length)throw new Error('Completa nombre, nivel y materias.');
+  Object.assign(student,{name,level,subjects,initials:name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()});
+  this.persist();
+ }
+ async publishNotice(input:NoticeInput){
+  this.requireTeacher();this.requireGroup(input.groupId);
+  const title=input.title.trim(),body=input.body.trim();
+  if(title.length<3||title.length>120||body.length<3||body.length>2000)throw new Error('Completa el aviso y revisa su longitud.');
+  notices.unshift({id:'n'+uid++,groupId:input.groupId,title,body,date:new Date().toISOString().slice(0,10)});
+  this.persist();
+ }
+ async finishLesson(input:FinishLessonInput){
+  this.requireTeacher();
+  const lesson=lessons.find(x=>x.id===input.lessonId);
+  if(!lesson)throw new Error('Sesión no encontrada.');
+  this.validateScope(lesson);
+  if(!['realizada','ausencia','cancelada'].includes(input.attendance))throw new Error('Selecciona el resultado de la clase.');
+  const summary=input.summary.trim(),nextStep=input.nextStep.trim();
+  if(input.attendance==='realizada'&&!summary)throw new Error('Escribe brevemente qué habéis trabajado.');
+  if(summary.length>2000||nextStep.length>2000)throw new Error('El seguimiento es demasiado largo.');
+  const attended=input.attendedStudentIds||[];
+  if(lesson.groupId){
+   const group=groups.find(g=>g.id===lesson.groupId);
+   if(!group||attended.some(id=>!group.studentIds.includes(id)))throw new Error('Hay alumnos que no pertenecen al grupo.');
+  }else if(attended.length)throw new Error('Esta clase no tiene alumnos de grupo.');
+  if(input.homework){
+   const hw=input.homework;
+   if(input.attendance!=='realizada'||hw.title.trim().length<2||!hw.instructions.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(hw.dueDate)||Number.isNaN(new Date(hw.dueDate+'T12:00:00').getTime())||new Date(hw.dueDate+'T12:00:00').toISOString().slice(0,10)!==hw.dueDate)throw new Error('Completa correctamente los deberes y la fecha.');
+  }
+  lesson.summary=summary;lesson.nextStep=nextStep;lesson.attendance=input.attendance;lesson.attendedStudentIds=lesson.groupId?attended:[];
+  // Continuidad: preparar la siguiente clase del mismo alumno/grupo y materia sin pisar notas ya escritas.
+  if(nextStep&&input.attendance==='realizada'){
+   const next=lessons.filter(l=>l.id!==lesson.id&&l.start>lesson.start&&l.subject===lesson.subject&&l.studentId===lesson.studentId&&l.groupId===lesson.groupId).sort((a,b)=>a.start.localeCompare(b.start))[0];
+   if(next&&!next.preparation)next.preparation=nextStep;
+  }
+  if(input.homework){
+   const hw=input.homework;
+   assignments.push({id:'a'+uid++,groupId:lesson.groupId,studentId:lesson.studentId,subject:lesson.subject,title:hw.title.trim(),instructions:hw.instructions.trim(),dueDate:hw.dueDate,maxScore:10,createdBy:USERS[this.role!].userId});
+  }
+  this.persist();
+ }
+
  async openSubmission(submission:Submission){const file=await readLocalFile(`submission:${submission.assignmentId}:${submission.studentId}`);return file?URL.createObjectURL(file):null;}
  async openMaterial(material:Material){if(material.kind==='file'){const file=this.uploads.get(material.id)||await readLocalFile(`material:${material.id}`);return file?URL.createObjectURL(file):null;}return material.kind==='link'?safeExternalUrl(material.url||''):null;}
 }
