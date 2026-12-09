@@ -2,7 +2,7 @@
 
 Aplicación web educativa para **profesores particulares** y **pequeñas academias**. Código frontend modular en TypeScript, sin frameworks ni dependencias de ejecución. Esta es la implementación en curso del producto, no un HTML monolítico.
 
-## Estado del proyecto (0.11.0)
+## Estado del proyecto (0.11.1)
 
 **Implementado en la demostración:** interfaz modular con calendario mensual y semanal interactivo, dashboard docente reorganizado, clases con identidad visual por materia y espacio de temas navegable, navegación a pantalla completa, preferencias de densidad y movimiento; navegación y pantallas por perfil; pantalla de inicio de sesión; dashboard docente; clases y temas; materiales (texto, enlace, archivo); actividades; entregas y correcciones; agenda; ficha individual de alumno; creación básica de alumnos y grupos; formularios y diseño adaptable.
 

@@ -345,3 +345,12 @@ input[type=checkbox],input[type=radio]{accent-color:#28634f}
 .compact-density .ua-directory-row,.compact-density .ua-day-schedule .ua10-lesson{padding-top:8px;padding-bottom:8px;min-height:48px}
 .larger-text .ua-product-shell .sidebar .nav-item,.larger-text .ua10-list-row strong,.larger-text .ua-directory-row .work-private-copy strong,.larger-text .ua10-lesson-note p,.larger-text .ua-day-summary a,.larger-text .ua-quick-panel a{font-size:15px}
 .larger-text .ua10-list-row small,.larger-text .ua-directory-next,.larger-text .ua-directory-row .work-private-copy small,.larger-text .ua-kpi-bar span{font-size:13px}
+
+/* La cabecera usa columnas acotadas para que los controles nunca excedan su espacio. */
+.ua-product-shell .topbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,270px) max-content;justify-content:normal;width:100%;max-width:100%;min-width:0}
+.ua-product-shell .topbar:not(:has(.search-holder)){grid-template-columns:minmax(0,1fr) max-content}
+.ua-product-shell .topbar>.search-holder{width:100%;min-width:0;max-width:100%}
+.ua-top-title strong,.ua-top-workspace{min-width:0}
+.ua-product-shell .top-controls{justify-self:end;min-width:0;max-width:100%;margin:0}
+.ua-product-shell .top-controls .top-date{margin-right:0}
+@media(max-width:760px){.ua-product-shell .topbar{grid-template-columns:minmax(0,1fr) minmax(54px,100px) max-content;gap:7px}.ua-product-shell .topbar:not(:has(.search-holder)){grid-template-columns:minmax(0,1fr) max-content}.ua-top-title strong{max-width:none}}
