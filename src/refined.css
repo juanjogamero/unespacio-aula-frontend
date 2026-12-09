@@ -300,3 +300,17 @@
 .larger-text .study-feature.ua-student-next h2{font-size:21px}
 .larger-text .ua-primary-action,.larger-text .ua-link-control,.larger-text .ua-outline-action,.larger-text .ua-secondary-action{font-size:15px;min-height:46px}
 @media(max-width:640px){.larger-text .ua-page-heading h1{font-size:29px}.larger-text .ua-next-main h2{font-size:22px}.larger-text .ua-section-heading h2{font-size:19px}}
+
+/* Flujos docentes 0.9: finalizar clase, reutilizar contenidos e invitaciones */
+.work-lesson-pending{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 14px;background:#edf5f2;border:1px solid #d5e7df;border-radius:12px;margin:12px 0;color:#305d51;font-size:13px}
+.work-lesson-pending .btn{margin-left:auto}
+.work-finish-homework{padding:16px;border:1px solid #dee9e7;border-radius:12px;background:#f7faf9;margin:14px 0}
+.work-finish-homework>strong{display:block;color:#264c43;font-size:14px}
+.work-finish-homework>.muted{margin:4px 0 15px}
+.ua-notice-section>.btn{margin:12px 17px}
+.ua-invite-activation{min-height:100vh;background:#f5f8fa;display:flex;align-items:center;justify-content:center;padding:24px}
+.ua-invite-card{width:min(100%,520px);box-shadow:0 12px 45px rgba(27,51,67,.08)}
+.ua-invite-card h1{font-size:30px;line-height:1.2;margin:8px 0}
+.ua-invite-card form{display:grid;gap:14px;margin:22px 0 15px}
+.ua-invite-card form>.btn{justify-content:center}
+@media(max-width:680px){.work-lesson-pending .btn{margin-left:0}.ua-invite-activation{padding:12px}.ua-invite-card{padding:20px}}
