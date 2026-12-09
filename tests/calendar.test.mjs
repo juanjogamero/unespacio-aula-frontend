@@ -30,5 +30,6 @@ test('Cambia de mes, de semana y de día sin crear registros falsos',()=>{
 test('Fecha inválida se ignora y títulos maliciosos se escapan',()=>{
  calendarResetForTests('2026-11-24');calendarChoose('2026-02-30');assert.equal(calendarSelectedDate(),'2026-11-24');
  const hostile={...context,assignments:[{...context.assignments[0],title:'<img src=x onerror=alert(1)>'}]};
- const html=calendarPage(hostile);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/&lt;img src=x/);
+ calendarChoose('2026-11-25');
+ const html=calendarWidget(hostile);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/&lt;img src=x/);
 });
