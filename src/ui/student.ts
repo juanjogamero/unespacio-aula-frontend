@@ -62,7 +62,7 @@ export function studentHome(s:Snapshot):string{
  const focus=pending[0],focusTitle=focus?.title||'Todo al día';
  const focusDetail=focus?`${focus.subject||'Actividad'} · Entrega ${eDate(focus.dueDate)}`:'No tienes actividades pendientes de entrega.';
  return `<div class="study-home ua-student-home">
-  <header class="ua-page-heading"><div><span class="ua-page-context">Mi aprendizaje · ${h(student?.level||'')}</span><h1>Hola, ${h(firstName)}</h1><p>Aquí tienes tus clases, tareas y materiales en un mismo lugar.</p></div><a class="ua-link-control" href="#/agenda">${icon('calendar',18)} Mi agenda</a></header>
+  <header class="ua-page-heading"><div><span class="ua-page-context">Mi aprendizaje${student?.level?' · '+h(student.level):''}</span><h1>Hola, ${h(firstName)}</h1><p>Consulta lo que tienes pendiente y las próximas clases.</p></div><a class="ua-link-control" href="#/agenda">${icon('calendar',18)} Mi agenda</a></header>
   <section class="study-feature ua-student-next" aria-labelledby="study-feature-title"><div class="ua-student-next-icon" aria-hidden="true">${icon('tasks',22)}</div>
    <div class="study-feature-content"><span class="ua-next-eyebrow">${focus?'Tienes una tarea pendiente':'Tu aprendizaje'}</span><h2 id="study-feature-title">${h(focusTitle)}</h2><p>${h(focusDetail)}</p></div>
    <a class="study-feature-cta ua-primary-action" href="#${focus?`/actividades/${encodeURIComponent(focus.id)}`:'/materias'}">${focus?'Abrir actividad':'Ver mis materias'} ${icon('arrow',17)}</a>

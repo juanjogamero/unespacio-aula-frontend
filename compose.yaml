@@ -1,0 +1,47 @@
+name: unespacio-aula
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aula
+      POSTGRES_USER: aula
+      POSTGRES_PASSWORD: "${AULA_DB_PASSWORD:?Configura AULA_DB_PASSWORD}"
+    volumes:
+      - aula_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aula -d aula"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+  aula:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      APP_ORIGIN: "${APP_ORIGIN:?Configura APP_ORIGIN HTTPS}"
+      DATABASE_URL: "postgresql://aula:${AULA_DB_PASSWORD:?Configura AULA_DB_PASSWORD}@postgres:5432/aula"
+      API_PORT: "4173"
+      TZ: Europe/Madrid
+    command: ["sh", "-c", "npm run db:migrate && exec node server/app.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${AULA_LOCAL_PORT:-4173}:4173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+    init: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    networks: [private]
+volumes:
+  aula_db:
+networks:
+  private:
+    driver: bridge

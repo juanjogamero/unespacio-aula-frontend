@@ -3,7 +3,7 @@ import path from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import Busboy from 'busboy';
-import {db} from './db.mjs';
+import {db,stopDb} from './db.mjs';
 import {ApiError,ensure,isUUID,checkOrigin,loginCsrf,checkPreCsrf,signIn,signOut,requireUser,requireCsrf,issueInvitation,inviteInfo,activateInvitation,digest,token} from './auth.mjs';
 import {allRecords,view,mutate,submitStudent,downloadFile} from './records.mjs';
 const root=path.resolve(fileURLToPath(new URL('../dist/',import.meta.url)));
@@ -21,7 +21,7 @@ function baseHeaders(res){
  res.setHeader('Referrer-Policy','no-referrer');
  res.setHeader('X-Frame-Options','DENY');
  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
- res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; form-action 'self'");
+ res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'self'");
  res.setHeader('Cache-Control','no-store');
  if(process.env.NODE_ENV==='production')res.setHeader('Strict-Transport-Security','max-age=31536000');
 }
@@ -101,6 +101,7 @@ export function createApp(){
    }
    const p=pathname.slice('/api/v1'.length);
    if(method==='GET'&&p==='/health')return reply(res,200,{ok:true});
+   if(method==='GET'&&p==='/ready'){try{await db().query('SELECT 1 FROM workspaces LIMIT 1');return reply(res,200,{ok:true});}catch{return reply(res,503,{ok:false});}}
    if(method==='GET'&&p==='/auth/csrf')return reply(res,200,loginCsrf(req,res));
    if(method==='POST'&&p==='/auth/login'){rateLimit(req);return reply(res,200,await signIn(req,res,await readBody(req)))}
    if(method==='GET'&&p==='/invites/info')return reply(res,200,await inviteInfo(url.searchParams.get('code')));
@@ -160,4 +161,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(process.env.NODE_ENV==='production')ensure(process.env.APP_ORIGIN?.startsWith('https://'),'APP_ORIGIN HTTPS obligatorio en producción.');
  const port=Number(process.env.API_PORT||4173),app=createApp();
  app.listen(port,'0.0.0.0',()=>console.log('Unespacio Aula API en puerto '+port));
+ let stopping=false;const shutdown=()=>{if(stopping)return;stopping=true;app.close(async()=>{try{await stopDb();process.exitCode=0;}catch{process.exitCode=1;}});setTimeout(()=>process.exit(1),10000).unref();};
+ process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
 }

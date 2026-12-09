@@ -169,3 +169,8 @@ Se amplía el MVP por autorización del titular del proyecto, conservando dos mo
 | Mensualidades | Registro manual por alumno y mes, importe y estado pagada/pendiente; mensaje copiable. Solo titular/administrador. No pagos ni facturación |
 
 Decisión de implementación: una cuenta familiar se vincula inicialmente a un alumno; acceso mediante enlace de invitación manual. Se mantiene la exclusión de IA, pasarela de pago, facturación, videoconferencia y analítica avanzada. Tarifas comerciales siguen pendientes de validar. La versión GitHub Pages continúa usando datos ficticios locales. El backend privado no se encuentra alojado en producción; antes de un piloto con menores siguen siendo obligatorios recuperación/verificación de cuentas, revisión de seguridad, escaneo de archivos, copias de seguridad y procedimientos de privacidad y revocación de accesos.
+
+
+## Anexo 0.11.0 · diseño de producto y preparación del alojamiento
+
+Por solicitud del titular se rediseña la aplicación completa conservando el alcance 0.10: navegación por perfil, marca sobria verde petróleo y salvia, pantalla de acceso privada, agenda semanal de trabajo, panel de academia, directorio de alumnos y estilo común para contenidos y formularios. No se suprime el aviso del entorno público. La versión privada exige sesión válida; no incluye los módulos de demostración. La instalación propuesta usa Docker Compose y PostgreSQL detrás de HTTPS, sin contratar ni provisionar un alojamiento. Los requisitos de privacidad, recuperación de cuentas, escaneo de archivos, correo, copias verificadas y piloto siguen siendo condiciones previas a utilizar datos reales de menores.

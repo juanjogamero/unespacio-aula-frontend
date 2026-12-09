@@ -31,3 +31,26 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm run check
       - run: npm run test:integration
+
+  container-smoke:
+    runs-on: ubuntu-latest
+    env:
+      AULA_DB_PASSWORD: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      APP_ORIGIN: https://aula.example.invalid
+      AULA_LOCAL_PORT: '4174'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar el paquete de instalación
+        run: docker compose config --quiet
+      - name: Construir y arrancar la versión privada
+        run: docker compose up -d --build --wait --wait-timeout 120
+      - name: Verificar servidor y exclusión del entorno de pruebas
+        run: |
+          curl -fsS http://127.0.0.1:4174/api/v1/ready | grep -q '"ok":true'
+          curl -fsS http://127.0.0.1:4174/ | grep -q 'product.css'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4174/api/v1/me/snapshot)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4174/assets/js/core/development.js)" = 404
+          test "$(docker compose exec -T aula id -u)" != 0
+      - name: Limpiar entorno de integración
+        if: always()
+        run: docker compose down -v

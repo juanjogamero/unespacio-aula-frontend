@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+backups
+node_modules
+dist
+qa
+coverage
+*.log

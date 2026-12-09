@@ -2,9 +2,11 @@
 
 Aplicación web educativa para **profesores particulares** y **pequeñas academias**. Código frontend modular en TypeScript, sin frameworks ni dependencias de ejecución. Esta es la implementación en curso del producto, no un HTML monolítico.
 
-## Estado del proyecto (0.10.0)
+## Estado del proyecto (0.11.0)
 
 **Implementado en la demostración:** interfaz modular con calendario mensual y semanal interactivo, dashboard docente reorganizado, clases con identidad visual por materia y espacio de temas navegable, navegación a pantalla completa, preferencias de densidad y movimiento; navegación y pantallas por perfil; pantalla de inicio de sesión; dashboard docente; clases y temas; materiales (texto, enlace, archivo); actividades; entregas y correcciones; agenda; ficha individual de alumno; creación básica de alumnos y grupos; formularios y diseño adaptable.
+
+**Añadido en 0.11.0:** rediseño completo de la interfaz de producto: acceso de cuentas reales diferenciado del acceso de pruebas, navegación por perfil, identidad verde petróleo, nueva jornada semanal, panel del centro, directorio de alumnos buscable, estilo común en clases, agenda, materiales, familias, formularios y mensualidades. Se conserva un aviso de datos ficticios únicamente en el entorno público. Preparación de despliegue privado con Docker Compose, PostgreSQL persistente, puerto local, comprobación de disponibilidad y guía de instalación. Ver [guía del servidor](docs/despliegue/servidor.md). No se ha desplegado el backend en un servidor comercial.
 
 **Añadido en 0.10.0:** Mi tarde con bloques simultáneos de refuerzo y materias diferentes, asistencia y preparación por alumno; banco de tareas, archivos y enlaces reutilizables con selección múltiple; portal familiar de solo lectura ligado a un alumno; borradores semanales calculados a partir de sesiones y entregas con publicación revisada; avisos calculados al abrir la aplicación; registro manual de mensualidades con mensajes copiables. En academia se mantienen grupos, permisos y profesores asignados. Las familias no reciben notas internas de clase ni datos de otros alumnos. No hay envío automático por correo o WhatsApp, pagos, facturación ni IA. El correo único por cuenta y un alumno por cuenta familiar son límites de esta iteración.
 

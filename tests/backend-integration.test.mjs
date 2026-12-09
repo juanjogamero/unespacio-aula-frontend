@@ -113,6 +113,13 @@ test('PostgreSQL: cada espacio mantiene sus alumnos, clases y tareas aislados',{
  const app=createApp();await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
  try{
   const base='http://127.0.0.1:'+app.address().port;
+  const landing=await fetch(base+'/');assert.equal(landing.status,200);
+  const html=await landing.text();assert.match(html,/product\.css/);assert.doesNotMatch(html,/data-environment="development"/);
+  assert.equal((await fetch(base+'/assets/js/core/development.js')).status,404);
+  assert.equal((await fetch(base+'/assets/css/product.css')).status,200);
+  const readiness=await fetch(base+'/api/v1/ready');assert.equal(readiness.status,200);assert.equal((await readiness.json()).ok,true);
+  assert.equal((await fetch(base+'/api/v1/me/snapshot')).status,401);
+
   const get=await fetch(base+'/api/v1/auth/csrf');assert.equal(get.status,200);
   const pre=await get.json(),preCookie=get.headers.getSetCookie()[0].split(';')[0];
   const login=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':pre.csrfToken,Origin:base,Cookie:preCookie},body:JSON.stringify({email:'profesor-'+nonce+'@example.invalid',password:'ClaveDePrueba-2026!'})});

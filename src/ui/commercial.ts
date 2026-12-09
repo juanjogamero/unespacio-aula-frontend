@@ -28,11 +28,26 @@ export function afternoonPage(s:Snapshot,qs:URLSearchParams){
   '<div class="ua10-lesson-note"><small>PARA ESTA CLASE</small><p>'+h(l.preparation||previous?.nextStep||'Añade el objetivo de la sesión.')+'</p>'+(previous?.summary?'<small>ÚLTIMA SESIÓN</small><p>'+h(previous.summary)+'</p>':'')+(pending?'<small>'+pending+' tareas pendientes de entrega</small>':'')+'</div>'+
   '<div class="ua10-actions">'+button('Preparar','prepare',l.id)+button(l.attendance?'Editar cierre':'Terminar clase','finish-lesson',l.id,true)+'</div></article>';
  };
- return '<div class="ua10-page ua10-afternoon">'+heading('TU JORNADA','Mi tarde','Todo lo que necesitas para preparar, impartir y cerrar las clases.',s.session.role==='private-teacher'?button('Nuevo bloque de refuerzo','study-block','',true):link('Ver grupos','/clases'))+
- '<div class="ua10-stats">'+stat(ids.size,'Alumnos previstos')+stat(rows.length,'Sesiones')+stat(rows.filter(l=>!!l.attendance).length+' / '+rows.length,'Sesiones registradas')+stat(s.submissions.filter(x=>x.status==='submitted').length,'Por corregir')+'</div>'+
- '<section class="surface ua10-panel">'+dayNav('/tarde','dia',day)+'<div class="ua10-date-today">'+link('Hoy','/tarde')+'</div>'+
- ([...blocks.entries()].map(([time,list])=>'<section class="ua10-time-block"><div class="ua10-block-title">'+icon('clock',18)+'<strong>'+h(time)+'</strong><span>'+list.length+' sesiones</span></div><div class="ua10-lesson-grid">'+list.map(card).join('')+'</div></section>').join('')||empty('No tienes clases para este día','Puedes elegir otra fecha o crear un bloque de refuerzo.')+(next?link('Ir a la próxima clase · '+eDate(next.start),'/tarde?dia='+next.start.slice(0,10)):''))+
- '</section>'+(pastOpen.length?'<section class="surface ua10-panel"><h2>Seguimiento pendiente</h2><p class="muted">Sesiones de los últimos siete días sin registrar.</p>'+pastOpen.slice(0,12).map(l=>'<div class="ua10-list-row"><div><strong>'+h(lessonLabel(s,l))+'</strong><small>'+h(eDate(l.start))+' · '+h(l.subject)+'</small></div>'+button('Cerrar clase','finish-lesson',l.id,true)+'</div>').join('')+'</section>':'')+'</div>';
+ const week=monday(day);
+ const weekdays=Array.from({length:7},(_,i)=>shiftDay(week,i));
+ const closed=rows.filter(l=>!!l.attendance).length;
+ const review=s.submissions.filter(x=>x.status==='submitted').length;
+ const active=rows.filter(l=>!l.attendance).length;
+ const countDue=s.students.reduce((n,st)=>n+pendingTasks(s,st.id,day).length,0);
+ const calendarStrip='<div class="ua-week-strip">'+weekdays.map(d=>{
+  const count=s.lessons.filter(l=>l.start.slice(0,10)===d&&l.attendance!=='cancelada').length;
+  const date=new Date(d+'T12:00:00');
+  return '<a href="#/tarde?dia='+d+'" class="ua-week-day '+(d===day?'is-selected':'')+'" '+(d===day?'aria-current="date"':'')+'><span>'+h(date.toLocaleDateString('es-ES',{weekday:'short'}))+'</span><strong>'+date.getDate()+'</strong><small>'+count+' '+(count===1?'clase':'clases')+'</small></a>';
+ }).join('')+'</div>';
+ const past=pastOpen.slice(0,7).map(l=>'<div class="ua10-list-row"><div><strong>'+h(lessonLabel(s,l))+'</strong><small>'+h(eDate(l.start))+' · '+h(l.subject)+'</small></div>'+button('Cerrar','finish-lesson',l.id,true)+'</div>').join('');
+ const title=s.session.role==='academy-admin'?'Jornada del centro':'Mi tarde';
+ return '<div class="ua10-page ua10-afternoon ua-day-workspace">'+heading('AGENDA DE TRABAJO',title,'Planifica las sesiones, revisa los objetivos y registra lo trabajado.',s.session.role==='private-teacher'?button('Nuevo bloque de refuerzo','study-block','',true):link('Ver grupos','/clases'))+
+ '<div class="ua-kpi-bar ua-kpi-four"><div><span>'+icon('users',18)+' Alumnos previstos</span><strong>'+ids.size+'</strong></div><div><span>'+icon('clock',18)+' Sesiones sin cerrar</span><strong>'+active+'</strong></div><div><span>'+icon('check',18)+' Registradas</span><strong>'+closed+' / '+rows.length+'</strong></div><a href="#/entregas"><span>'+icon('tasks',18)+' Por corregir</span><strong>'+review+'</strong></a></div>'+
+ '<div class="surface ua-week-panel">'+dayNav('/tarde','dia',day,7)+calendarStrip+'<div class="ua-week-bottom"><span>'+h(eDate(day,true))+' · '+rows.length+' sesiones</span>'+link('Hoy','/tarde')+'</div></div>'+
+ '<div class="ua-day-layout"><section class="surface ua10-panel ua-day-schedule"><div class="ua-schedule-heading"><h2>Horario del día</h2><span>'+rows.length+' sesiones</span></div>'+
+ ([...blocks.entries()].map(([time,list])=>'<section class="ua10-time-block"><div class="ua10-block-title">'+icon('clock',18)+'<strong>'+h(time)+'</strong><span>'+list.length+' sesiones</span></div><div class="ua10-lesson-grid">'+list.map(card).join('')+'</div></section>').join('')||empty('No tienes clases para este día','Selecciona otro día de la semana o programa una sesión.')+(next?link('Ir a la próxima clase · '+eDate(next.start),'/tarde?dia='+next.start.slice(0,10)):''))+
+ '</section><aside class="ua10-stack"><section class="surface ua10-panel ua-day-summary"><h2>Por hacer</h2><a href="#/entregas"><span>'+icon('tasks',19)+' Entregas por corregir</span><strong>'+review+'</strong></a><a href="#/recordatorios"><span>'+icon('bell',19)+' Tareas pendientes</span><strong>'+countDue+'</strong></a><a href="#/familias"><span>'+icon('users',19)+' Resúmenes semanales</span>'+icon('right',16)+'</a></section><section class="surface ua10-panel"><h2>Seguimiento pendiente</h2><p class="muted">Sesiones de los últimos siete días sin registrar.</p>'+(past||empty('Todo al día','No hay sesiones anteriores pendientes de cierre.'))+'</section></aside></div></div>';
+
 }
 export function familyReportsPage(s:Snapshot,qs:URLSearchParams){
  const raw=qs.get('semana')||monday(),week=isDay(raw)?monday(raw):monday();

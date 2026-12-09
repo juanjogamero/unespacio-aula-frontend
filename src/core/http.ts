@@ -14,7 +14,7 @@ async function request<T>(path:string,method='GET',body?:unknown):Promise<T>{
  }
  let response:Response;
  try{response=await fetch(`${PREFIX}${path}`,{method,credentials:'same-origin',redirect:'error',headers,body:body instanceof FormData?body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});}catch{throw new HttpError(503,'No es posible conectar con el servidor.');}
- if(!response.ok){let msg='La operación no se ha podido completar.';if(response.status===401)msg='Tu sesión ha caducado. Accede de nuevo.';if(response.status===403)msg='No tienes permiso para realizar esta operación.';throw new HttpError(response.status,msg);}
+ if(!response.ok){let msg='La operación no se ha podido completar.';if(response.status===401)msg=path==='/auth/login'?'Correo o contraseña incorrectos.':'Tu sesión ha caducado. Accede de nuevo.';else if(response.status===403)msg='No tienes permiso para realizar esta operación.';else if(response.status===429)msg='Demasiados intentos. Prueba más tarde.';else if(response.status>=400&&response.status<500){try{const body=await response.json();if(typeof body.message==='string')msg=body.message.slice(0,500);}catch{/* respuesta no JSON */}}else if(response.status>=500)msg='No se ha podido completar la operación. Inténtalo más tarde.';throw new HttpError(response.status,msg);}
  if(response.status===204)return undefined as T;
  const type=response.headers.get('content-type')||'';
  if(!type.toLowerCase().includes('application/json'))throw new HttpError(502,'Respuesta inesperada del servidor.');

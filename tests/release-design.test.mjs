@@ -15,5 +15,19 @@ test('La publicación versiona los recursos en Pages evitando estilos desactuali
  assert.match(pages,/ua-release/);
  assert.match(pages,/\\?v=/);
  const app=read('../src/ui/app.ts');
- assert.match(app,/Versión 0\.10\.0/);
+ assert.match(app,/Versión 0\.11\.0/);
+});
+
+test('El sistema de producto se carga después de las capas antiguas y no usa fuentes de terceros',()=>{
+ const html=read('../dist/index.html'),css=read('../dist/assets/css/product.css');
+ assert.ok(html.indexOf('product.css')>html.indexOf('refined.css'));
+ for(const sel of ['.ua-product-shell','.ua-week-strip','.ua-directory-row','.ua-kpi-bar','.ua-access-panel','.ua-form-error'])assert.ok(css.includes(sel),sel);
+ assert.doesNotMatch(read('../dist/assets/css/design.css'),/fonts\.googleapis\.com/);
+ assert.doesNotMatch(html,/data-environment="development"/);
+});
+test('Navegación y errores de formularios están integrados en la aplicación real',()=>{
+ const app=read('../src/ui/app.ts');
+ assert.match(app,/aria-current="page"/);assert.match(app,/aria-controls="primary-sidebar"/);
+ assert.match(app,/ua-form-error/);assert.match(app,/errorEl\.textContent=message/);
+ assert.match(app,/id="modal-title">\$\{h\(title\)\}/);
 });

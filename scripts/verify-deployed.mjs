@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const ROOT_URL='https://juanjogamero.github.io/unespacio-aula-frontend/';
-const RELEASE='0.10.0';
+const RELEASE='0.11.0';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const retry=async (fn,attempts=24)=>{
  let last;for(let n=0;n<attempts;n++){try{const val=await fn();if(val)return val;}catch(e){last=e;}await sleep(4500);}throw last||new Error('La versión publicada no está disponible');};
@@ -13,12 +13,12 @@ const html=await retry(async()=>{
  if(!response.ok)throw new Error('GitHub Pages devuelve HTTP '+response.status);
  const body=await response.text();
  if(!body.includes('name="ua-release" content="'+RELEASE+'"'))return null;
- if(!body.includes('refined.css?v='+RELEASE))throw new Error('El HTML no referencia la hoja de estilos nueva');
+ if(!body.includes('product.css?v='+RELEASE))throw new Error('El HTML no referencia la hoja de estilos nueva');
  return body;
 },30);
 console.log('Publicación verificada: versión '+RELEASE+', '+html.length+' caracteres HTML');
-const asset=await fetch(ROOT_URL+'assets/css/refined.css?v='+RELEASE);
-if(!asset.ok||(await asset.text()).indexOf('.work-topic-workspace')<0)throw new Error('El recurso CSS publicado no coincide con la versión nueva');
+const asset=await fetch(ROOT_URL+'assets/css/product.css?v='+RELEASE);
+if(!asset.ok||(await asset.text()).indexOf('.ua-product-shell')<0)throw new Error('El recurso CSS publicado no coincide con la versión nueva');
 const binary=process.env.CHROME_BIN||'/usr/bin/google-chrome';
 try{execFileSync(binary,['--version'],{stdio:'pipe'});}catch{throw new Error('Chrome no está disponible en el runner');}
 const profile=mkdtempSync(join(tmpdir(),'unespacio-live-chrome-'));
@@ -49,7 +49,7 @@ try{
  const picture=async(name)=>{
   const overflow=await js('document.documentElement.scrollWidth-window.innerWidth');
   if(overflow>3)throw new Error('Desbordamiento horizontal en '+name+': '+overflow+'px');
-  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('refined.css?v=0.10.0'))");
+  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('product.css?v=0.11.0'))");
   if(!cssLoaded)throw new Error('La vista '+name+' no ha cargado CSS 0.7');
   const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
   mkdirSync('qa/screenshots',{recursive:true});
@@ -60,6 +60,8 @@ try{
  await viewport(1440,980);
  await command('Page.navigate',{url:ROOT_URL+'?release='+RELEASE});
  await wait("Boolean(document.querySelector('form[data-form=\"development-login\"]'))");
+ await picture('acceso-1440');
+ await viewport(390,844);await sleep(250);await picture('acceso-390');await viewport(1440,980);
  await js("document.querySelector('#workspace-account').value='academy-teacher';document.querySelector('form[data-form=\"development-login\"]').requestSubmit();true");
  await wait("Boolean(document.querySelector('.work-home'))");
  await sleep(550);
@@ -110,6 +112,7 @@ try{
  };
  await loginAs('private-teacher');
  await wait("Boolean(document.querySelector('.ua10-afternoon'))");
+ await wait("Boolean(document.querySelector('.ua-week-strip')&&document.querySelector('.ua-product-shell'))");
  await picture('mi-tarde-1440');
  await viewport(390,844);await sleep(350);await picture('mi-tarde-390');
  await viewport(1440,980);
@@ -120,6 +123,7 @@ try{
  await js("(()=>{const form=document.querySelector('form[data-form=\"publish-report\"]');form.querySelector('[name=\"text\"]').value='Resumen de prueba: ejercicios de matemáticas';form.querySelector('[name=\"approved\"]').checked=true;form.requestSubmit();return true})()");
  await wait("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}').reports?.some(r=>r.text==='Resumen de prueba: ejercicios de matemáticas')");
  await picture('familias-docente-1440');
+ await viewport(390,844);await sleep(300);await picture('familias-docente-390');await viewport(1440,980);
  await js("location.hash='#/mensualidades';true");
  await wait("Boolean(document.querySelector('.ua10-fees'))");
  await js("document.querySelector('[data-action=\"edit-fee\"][data-id=\"marcos\"]').click();true");
@@ -142,6 +146,26 @@ try{
  await wait("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}').lessons?.filter(l=>l.start==='2028-04-14T16:00').length===2");
  await wait("Boolean(document.querySelector('.ua10-afternoon'))");
  await picture('refuerzo-mixto-1440');
+ await loginAs('academy-admin');
+ await wait("Boolean(document.querySelector('.ua-center-home'))");
+ await picture('centro-1440');
+ await viewport(390,844);await sleep(300);await picture('centro-390');
+ await js("document.querySelector('.mobile-menu').click();true");
+ await wait("document.querySelector('#shell').classList.contains('mobile-open')");
+ await picture('menu-390');
+ await js("document.querySelector('.ua-nav-backdrop').click();true");
+ await viewport(1440,980);
+ await loginAs('private-teacher');
+ await wait("Boolean(document.querySelector('.ua10-afternoon'))");
+ await js("location.hash='#/alumnos';true");
+ await wait("Boolean(document.querySelector('.ua-directory-panel'))");
+ await picture('alumnos-1440');
+ await js("(()=>{const f=document.querySelector('[data-form=\"student-filter\"]');f.querySelector('[name=\"q\"]').value='Lucía';f.requestSubmit();return true})()");
+ await wait("document.querySelector('.ua-directory-panel').innerText.includes('Lucía')&&!document.querySelector('.ua-directory-panel').innerText.includes('Marcos')");
+ await js("location.hash='#/agenda';true");
+ await wait("Boolean(document.querySelector('.work-calendar-full'))");
+ await picture('agenda-1440');
+ await viewport(390,844);await sleep(300);await picture('agenda-390');await viewport(1440,980);
  await loginAs('family');
  await wait("Boolean(document.querySelector('.ua10-family-home'))");
  await wait("document.body.innerText.includes('Resumen de prueba: ejercicios de matemáticas')");

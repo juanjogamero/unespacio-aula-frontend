@@ -8,3 +8,6 @@ dist/
 .vscode/
 .idea/
 coverage/
+
+backups/
+!.env.server.example
