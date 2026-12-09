@@ -26,7 +26,7 @@ const port=19227;
 const child=spawn(binary,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 let ws;
 try{
- const target=await retry(async()=>{const r=await fetch('http://127.0.9.0:'+port+'/json');if(!r.ok)return null;return (await r.json()).find(p=>p.type==='page')?.webSocketDebuggerUrl||null;},8);
+ const target=await retry(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json');if(!r.ok)return null;return (await r.json()).find(p=>p.type==='page')?.webSocketDebuggerUrl||null;},8);
  ws=new WebSocket(target);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
  let id=1;const pending=new Map();
