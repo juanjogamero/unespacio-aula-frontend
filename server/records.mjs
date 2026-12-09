@@ -61,14 +61,16 @@ export async function mutate(u,op,input,id=null,file=null){
    if(op==='student-create')return insert(c,u,'student',payload);
    own(u,data.students.find(x=>x.id===id));await replace(c,u,'student',id,payload);return {ok:true};
   }
-  if(op==='group-create'){
+  if(op==='group-create'||op==='group-update'){
    ensure(u.role==='academy-admin','Solo administración puede crear grupos.',403);
    const name=inputText(input.name,3,120,'Nombre del grupo incorrecto.'),subject=inputText(input.subject,1,80,'Falta la materia.'),level=inputText(input.level,1,80,'Falta el nivel.');
    ensure(isUUID(input.teacherId),'Elige un docente.');
    const teacher=(await c.query("SELECT user_id FROM memberships WHERE workspace_id=$1 AND user_id=$2 AND role='academy-teacher'",[u.workspace_id,input.teacherId])).rows[0];
    ensure(teacher,'Profesor no autorizado.',403);
    ensure(Array.isArray(input.studentIds)&&input.studentIds.every(x=>data.students.some(st=>st.id===x)),'Hay alumnos ajenos al centro.');
-   return insert(c,u,'group',{workspaceId:u.workspace_id,name,subject,level,description:str(input.description,1000),teacherId:input.teacherId,studentIds:[...new Set(input.studentIds)],color:['blue','teal','violet','rose'].includes(input.color)?input.color:'blue'});
+   const payload={workspaceId:u.workspace_id,name,subject,level,description:str(input.description,1000),teacherId:input.teacherId,studentIds:[...new Set(input.studentIds)],color:['blue','teal','violet','rose'].includes(input.color)?input.color:'blue'};
+   if(op==='group-update'){own(u,data.groups.find(g=>g.id===id));await replace(c,u,'group',id,payload);return {ok:true}}
+   return insert(c,u,'group',payload);
   }
   if(op==='topic-create'||op==='topic-update'){
    if(op==='topic-create'){
