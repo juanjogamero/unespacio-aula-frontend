@@ -15,7 +15,7 @@ test('La publicación versiona los recursos en Pages evitando estilos desactuali
  assert.match(pages,/ua-release/);
  assert.match(pages,/\\?v=/);
  const app=read('../src/ui/app.ts');
- assert.match(app,/Versión 0\.11\.3/);
+ assert.match(app,/Versión 0\.11\.4/);
 });
 
 test('El sistema de producto se carga después de las capas antiguas y no usa fuentes de terceros',()=>{
@@ -45,4 +45,12 @@ test('Se recuperan la marca y el acceso originales sin revertir la navegación s
  assert.match(css,/\.ua-product-shell \.sidebar\{background:#142d4c/);
  assert.match(app,/data-action="toggle-password"/);
  assert.match(app,/Entorno de pruebas/);
+});
+
+test('Primeros pasos y ayuda son accesibles desde los cinco perfiles',()=>{
+ const app=read('../src/ui/app.ts'),guide=read('../src/ui/guide.ts'),views=read('../src/ui/views.ts');
+ assert.match(app,/href="#\/ayuda"/);assert.match(app,/dismiss-welcome/);assert.match(app,/reset-welcome/);
+ assert.match(views,/if\(p==='ayuda'\)return helpPage\(s\)/);
+ assert.match(guide,/role==='private-teacher'/);assert.match(guide,/role==='academy-admin'/);assert.match(guide,/role==='academy-teacher'/);assert.match(guide,/role==='student'/);
+ assert.match(guide,/Mi familia/);assert.match(views,/Añadir material/);assert.match(views,/Crear tarea/);
 });

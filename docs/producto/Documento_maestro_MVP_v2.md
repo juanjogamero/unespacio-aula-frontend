@@ -184,3 +184,8 @@ Por indicación del titular, se recupera la identidad alegre y multicolor de las
 ### Identidad visual 0.11.3
 
 Se recuperan la marca original de tres piezas, favicon, pantalla de acceso «Cada clase, en su lugar», navegación azul marino y tarjetas educativas de la versión 0.10, a petición del titular. Se mantienen la agenda semanal, buscador, permisos, funcionalidades y paquete de instalación privada de 0.11. La revisión de seguridad y el alojamiento definitivo siguen pendientes.
+
+
+### Facilidad de uso · 0.11.4
+
+Principio aprobado: una persona que nunca ha usado Aula debe poder comenzar sin formación previa. Se añaden primeros pasos por perfil, ayuda contextual desplegable, acceso permanente a Ayuda, acciones escritas, instrucciones y mensajes de resultado. Las preferencias de ocultación son locales al dispositivo por perfil. No se modifican permisos, alcance funcional ni el diseño visual recuperado. La prueba con docentes sin experiencia sigue pendiente.

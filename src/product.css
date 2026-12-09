@@ -556,3 +556,33 @@ input[type=checkbox],input[type=radio]{accent-color:#203b6b}
  .ua-original-login .login-panel>h2{margin:0 0 12px;font-size:29px}
 }
 @media(prefers-reduced-motion:reduce){.ua-class-item.work-class:hover,.study-subject-item:hover{transform:none}}
+
+/* 0.11.4 · incorporación guiada, conservando el diseño original. */
+.ua-welcome{background:#fff;border:1px solid #dce5ef;border-radius:14px;box-shadow:0 4px 17px #193c6210;padding:17px 19px;margin:0 0 20px;display:grid;gap:14px}
+.ua-welcome-head{display:flex;align-items:flex-start;gap:12px}
+.ua-welcome-head>div{flex:1;min-width:0}
+.ua-welcome-head h2{margin:0 0 4px;font-size:19px;color:#1e3b59}
+.ua-welcome-head p{margin:0;font-size:13px;color:#657d98}
+.ua-welcome-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:11px;color:#7053ad;background:#f0eafa}
+.ua-welcome-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ua-guide-step{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px;background:#f8faff;border:1px solid #e0e8f4;border-radius:10px;padding:12px;min-width:0}
+.ua-guide-step>div{flex:1;min-width:0}
+.ua-guide-number{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:8px;background:#e4edff;color:#315d9f;font-weight:700;font-size:12px}
+.ua-guide-number.is-done{background:#e2f4e9;color:#287554}
+.ua-guide-step h3{margin:3px 0 5px;color:#1e3b59;font-size:13px}
+.ua-guide-step p{margin:0;font-size:12px;line-height:1.55;color:#526b88}
+.ua-guide-complete{display:block;color:#287554;font-size:10px;margin-top:5px}
+.ua-guide-step>.btn{margin-left:37px;min-height:32px;font-size:11px;white-space:normal;text-align:left}
+.ua-welcome-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ua-welcome-foot>a,.ua-context-help a{display:inline-flex;align-items:center;gap:4px;color:#265d9f;font-size:12px;font-weight:600}
+.ua-context-help{margin:0 0 12px;color:#587697;font-size:12px}
+.ua-context-help>summary{display:flex;align-items:center;gap:6px;cursor:pointer;width:fit-content;color:#265d9f;font-weight:550;list-style:none;padding:5px 0}
+.ua-context-help>summary::-webkit-details-marker{display:none}
+.ua-context-help p{background:#eaf1ff;border-radius:8px;margin:5px 0 0;padding:10px 12px;color:#415d80;max-width:900px}
+.ua-guide-faq details{border-top:1px solid #e0e8f0;padding:13px 0}
+.ua-guide-faq summary{cursor:pointer;font-weight:600;color:#1e3b59}
+.ua-guide-faq p{color:#526b88;font-size:13px;margin:8px 0 0;max-width:850px}
+.ua-product-shell .sidebar .ua-help-link .ic{color:#c6b8ee}
+.ua-product-shell .sidebar .ua-help-link.is-active .ic{color:#285c9b}
+.ua-submitting{opacity:.7;cursor:progress!important}
+@media(max-width:760px){.ua-welcome{padding:13px;margin-bottom:15px}.ua-welcome-steps{grid-template-columns:1fr;gap:7px}.ua-guide-step{padding:10px}.ua-welcome-head h2{font-size:17px}.ua-guide-step>.btn{margin-left:37px}.ua-welcome-head p{font-size:12px}.ua-welcome-icon{width:32px;height:32px}}
