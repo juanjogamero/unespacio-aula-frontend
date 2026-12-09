@@ -5,7 +5,7 @@ export type Topic = { id:string; groupId:string; title:string; description:strin
 export type Material = { id:string; groupId?:string; studentId?:string; subject?:string; topicId?:string; title:string; description:string; kind:'link'|'text'|'file'; url?:string; fileName?:string; content?:string };
 export type Assignment = { id:string; groupId?:string; studentId?:string; subject?:string; topicId?:string; title:string; instructions:string; dueDate:string; maxScore:number; createdBy:string };
 export type Submission = { id:string; assignmentId:string; studentId:string; text:string; status:'submitted'|'reviewed'; submittedAt:string; score?:number; feedback?:string; fileName?:string };
-export type Lesson = { id:string; groupId?:string; studentId?:string; subject:string; start:string; end:string; summary?:string; nextStep?:string; preparation?:string; recurring?:boolean };
+export type Lesson = { id:string; groupId?:string; studentId?:string; subject:string; start:string; end:string; summary?:string; nextStep?:string; preparation?:string; recurring?:boolean; attendance?:'realizada'|'ausencia'|'cancelada'; attendedStudentIds?:string[] };
 export type Notice = { id:string; groupId?:string; title:string; body:string; date:string };
 export type Session = { userId:string; name:string; role:Role; workspaceId:string; workspaceName:string; initials:string };
 export type Snapshot = { session:Session; groups:Group[]; students:Student[]; topics:Topic[]; materials:Material[]; assignments:Assignment[]; submissions:Submission[]; lessons:Lesson[]; notices:Notice[] };
@@ -16,6 +16,8 @@ export type MaterialInput = { groupId?:string; studentId?:string; subject?:strin
 export type AssignmentInput = { groupId?:string; studentId?:string; subject?:string; topicId?:string; title:string; instructions:string; dueDate:string };
 export type SubmissionInput = {assignmentId:string; text:string; file?:File};
 export type LessonInput = { groupId?:string;studentId?:string;subject:string;start:string;end:string;summary?:string;nextStep?:string;preparation?:string;recurring?:boolean };
+export type FinishLessonInput = {lessonId:string;summary:string;nextStep:string;attendance:'realizada'|'ausencia'|'cancelada';attendedStudentIds?:string[];homework?:{title:string;instructions:string;dueDate:string}};
+export type NoticeInput = {groupId:string;title:string;body:string};
 export type GradeInput = { submissionId:string; score:number;feedback:string };
 export type ApiError = {status:number;message:string};
 export interface Gateway {
@@ -30,6 +32,9 @@ export interface Gateway {
  grade(input:GradeInput):Promise<void>;
  saveLesson(input:LessonInput):Promise<void>;
  updateLesson(id:string,input:LessonInput):Promise<void>;
+ finishLesson(input:FinishLessonInput):Promise<void>;
+ publishNotice(input:NoticeInput):Promise<void>;
+ updateStudent(id:string,input:StudentInput):Promise<void>;
  openMaterial?(material:Material):Promise<string|null>;
  openSubmission?(submission:Submission):Promise<string|null>;
 }
