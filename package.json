@@ -1,9 +1,9 @@
 {
   "name": "unespacio-aula-frontend",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
-  "description": "Frontend real de Unespacio Aula, preparado para la API privada; entorno de desarrollo local aislado",
+  "description": "Unespacio Aula: enseñanza, seguimiento y centro educativo con API privada PostgreSQL",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "node scripts/build.mjs",
@@ -12,12 +12,20 @@
     "check": "npm run typecheck && npm test",
     "dev:build": "node scripts/build.mjs --development",
     "dev": "npm run dev:build && node scripts/serve.mjs",
-    "pages:build": "node scripts/build-pages.mjs"
+    "pages:build": "node scripts/build-pages.mjs",
+    "api": "node server/app.mjs",
+    "db:migrate": "node server/db.mjs",
+    "setup:owner": "node server/setup.mjs",
+    "test:integration": "node --test tests/backend-integration.test.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "typescript": "~5.8.3"
+  },
+  "dependencies": {
+    "pg": "^8.16.3",
+    "busboy": "^1.6.0"
   }
 }
