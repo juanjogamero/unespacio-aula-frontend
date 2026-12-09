@@ -24,6 +24,7 @@ export interface Gateway {
  getSnapshot():Promise<Snapshot>;
  createStudent(input:StudentInput):Promise<void>;
  createGroup(input:GroupInput):Promise<void>;
+ updateGroup(id:string,input:GroupInput):Promise<void>;
  createTopic(input:TopicInput):Promise<void>;
  updateTopic(id:string,input:Pick<Topic,'title'|'description'>):Promise<void>;
  addMaterial(input:MaterialInput):Promise<void>;
