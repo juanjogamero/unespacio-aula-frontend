@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const ROOT_URL='https://juanjogamero.github.io/unespacio-aula-frontend/';
-const RELEASE='0.8.1';
+const RELEASE='0.9.0';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const retry=async (fn,attempts=24)=>{
  let last;for(let n=0;n<attempts;n++){try{const val=await fn();if(val)return val;}catch(e){last=e;}await sleep(4500);}throw last||new Error('La versión publicada no está disponible');};
@@ -26,7 +26,7 @@ const port=19227;
 const child=spawn(binary,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 let ws;
 try{
- const target=await retry(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json');if(!r.ok)return null;return (await r.json()).find(p=>p.type==='page')?.webSocketDebuggerUrl||null;},8);
+ const target=await retry(async()=>{const r=await fetch('http://127.0.9.0:'+port+'/json');if(!r.ok)return null;return (await r.json()).find(p=>p.type==='page')?.webSocketDebuggerUrl||null;},8);
  ws=new WebSocket(target);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
  let id=1;const pending=new Map();
@@ -49,7 +49,7 @@ try{
  const picture=async(name)=>{
   const overflow=await js('document.documentElement.scrollWidth-window.innerWidth');
   if(overflow>3)throw new Error('Desbordamiento horizontal en '+name+': '+overflow+'px');
-  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('refined.css?v=0.8.1'))");
+  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('refined.css?v=0.9.0'))");
   if(!cssLoaded)throw new Error('La vista '+name+' no ha cargado CSS 0.7');
   const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
   mkdirSync('qa/screenshots',{recursive:true});
