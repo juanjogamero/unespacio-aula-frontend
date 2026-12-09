@@ -68,6 +68,16 @@ try{
  await wait("Boolean(document.querySelector('.work-topic-workspace'))");
  await sleep(300);
  await picture('clase-1440');
+
+ // Comprobar la automatización diferencial: cerrar clase prepara la siguiente y crea tarea.
+ await js("location.hash='#/clases/g1?tab=sesiones';true");
+ await wait("Boolean(document.querySelector('button[data-action=\"finish-lesson\"][data-id=\"l1\"]'))");
+ await js("document.querySelector('button[data-action=\"finish-lesson\"][data-id=\"l1\"]').click();true");
+ await wait("Boolean(document.querySelector('form[data-form=\"finish-lesson\"]'))");
+ await js("(()=>{const form=document.querySelector('form[data-form=\"finish-lesson\"]');form.querySelector('[name=\"summary\"]').value='Práctica del presente simple';form.querySelector('[name=\"nextStep\"]').value='Repasar preguntas y respuestas';form.querySelector('[name=\"homeworkTitle\"]').value='Actividad de cierre de clase';form.querySelector('[name=\"homeworkInstructions\"]').value='Escribe cinco oraciones';form.requestSubmit();return true})()");
+ await wait("(()=>{const d=JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}');return d.lessons?.find(l=>l.id==='l1')?.attendance==='realizada'&&d.lessons?.find(l=>l.id==='l2')?.preparation==='Repasar preguntas y respuestas'&&d.assignments?.some(a=>a.title==='Actividad de cierre de clase')})()");
+ console.log('Cierre docente real de demo verificado: asistencia, seguimiento, deberes y preparación siguiente.');
+
  await viewport(390,844);await sleep(450);await picture('clase-390');
  await js("sessionStorage.removeItem('unespacio.dev.session.v1');location.hash='';location.reload();true");
  await wait("Boolean(document.querySelector('form[data-form=\"development-login\"]'))");
