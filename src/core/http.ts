@@ -37,6 +37,7 @@ export class HttpGateway implements Gateway {
  async getSnapshot(){const snapshot=await request<Snapshot & {csrfToken?:string}>('/me/snapshot');csrfFromSession=snapshot.csrfToken||null;return snapshot;}
  async createStudent(input:StudentInput){await request('/students','POST',input);}
  async createGroup(input:GroupInput){await request('/groups','POST',input);}
+ async updateGroup(id:string,input:GroupInput){await request(`/groups/${encodeURIComponent(id)}`,'PATCH',input);}
  async createTopic(input:TopicInput){await request<Topic>('/topics','POST',input);}
  async updateTopic(id:string,input:Pick<Topic,'title'|'description'>){await request(`/topics/${encodeURIComponent(id)}`,'PATCH',input);}
  async addMaterial(input:MaterialInput){await request('/materials','POST',materialPayload(input));}
