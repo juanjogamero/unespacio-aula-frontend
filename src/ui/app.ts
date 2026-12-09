@@ -31,7 +31,7 @@ function navItems(s:Snapshot){const role=s.session.role;
  const daily=[{label:'Mi tarde',url:'/tarde',ico:'clock'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'}];
  const tools=[{label:'Familias',url:'/familias',ico:'users'},{label:'Recordatorios',url:'/recordatorios',ico:'bell'},{label:'Banco de ejercicios',url:'/biblioteca',ico:'folder'}];
  const fees={label:'Mensualidades',url:'/mensualidades',ico:'file'};
- if(role==='private-teacher')return [daily[0],{label:'Mis alumnos',url:'/alumnos',ico:'users'},...daily.slice(1),...tools,fees];
+ if(role==='private-teacher')return [{label:'Mi tarde',url:'/tarde',ico:'clock'},{label:'Mis alumnos',url:'/alumnos',ico:'users'},...daily.slice(1),...tools,fees];
  if(role==='academy-admin')return [{label:'Grupos del centro',url:'/inicio',ico:'school'},{label:'Alumnos',url:'/alumnos',ico:'users'},...daily,...tools,fees];
  return [{label:'Inicio',url:'/inicio',ico:'home'},{label:'Mis clases',url:'/clases',ico:'school'},...daily,...tools];
 }
@@ -228,7 +228,7 @@ appRoot.addEventListener('submit',async e=>{const form=e.target;if(!(form instan
  }
  else if(kind==='share-resource'){
   if(data.get('reviewed')!=='on')throw new Error('Revisa el contenido.');
-  const [kind,sourceId]=id.split(':');if(kind!=='assignment'&&kind!=='material')throw new Error('Recurso incorrecto.');
+  const [kind,sourceId]=id.split(':');if(!sourceId||(kind!=='assignment'&&kind!=='material'))throw new Error('Recurso incorrecto.');
   await gateway.shareResource({sourceId,kind,targetIds:data.getAll('targets').map(String),subject:String(data.get('subject')||''),dueDate:String(data.get('dueDate')||'')});
  }
  else if(kind==='study-block'){
