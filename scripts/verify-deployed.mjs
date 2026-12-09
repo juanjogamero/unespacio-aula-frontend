@@ -48,7 +48,10 @@ try{
  };
  const picture=async(name)=>{
   const overflow=await js('document.documentElement.scrollWidth-window.innerWidth');
-  if(overflow>3)throw new Error('Desbordamiento horizontal en '+name+': '+overflow+'px');
+  if(overflow>3){
+   const details=await js("JSON.stringify(Array.from(document.querySelectorAll('body *')).map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,cls:typeof e.className==='string'?e.className:'svg',id:e.id,right:Math.round(r.right),left:Math.round(r.left),w:Math.round(r.width),scroll:e.scrollWidth,client:e.clientWidth};}).filter(r=>r.right>window.innerWidth+3&&r.w>0).sort((a,b)=>b.right-a.right).slice(0,12))");
+   throw new Error('Desbordamiento horizontal en '+name+': '+overflow+'px. Elementos: '+details);
+  }
   const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('product.css?v=0.11.0'))");
   if(!cssLoaded)throw new Error('La vista '+name+' no ha cargado CSS 0.7');
   const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
