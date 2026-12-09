@@ -4,11 +4,12 @@ import {HttpGateway,HttpError} from '../core/http.js';
 import {h,eDate,eTime,studentName} from './helpers.js';
 import {icon} from './icons.js';
 import {pageView} from './views.js';
+import {localDay,isDay,monday,reportDraft,alerts} from '../core/followup.js';
 import {calendarChoose,calendarMove,calendarMoveMonth,calendarGoToday,calendarSetView} from './calendar.js';
 import {safeExternalUrl} from '../core/security.js';
 import {applyPreferences,togglePreference} from '../core/preferences.js';
 
-type ModalKind='new-student'|'new-group'|'edit-group'|'new-topic'|'edit-topic'|'new-material'|'new-student-material'|'new-assignment'|'new-student-assignment'|'new-lesson'|'prepare'|'finish-lesson'|'new-notice'|'edit-student'|'invite-student'|'invite-teacher'|'reuse-assignment'|'grade'|'material';
+type ModalKind='new-student'|'new-group'|'edit-group'|'new-topic'|'edit-topic'|'new-material'|'new-student-material'|'new-assignment'|'new-student-assignment'|'new-lesson'|'prepare'|'finish-lesson'|'new-notice'|'edit-student'|'invite-student'|'invite-teacher'|'reuse-assignment'|'grade'|'material'|'invite-family'|'new-report'|'edit-fee'|'share-resource'|'study-block';
 type Modal={kind:ModalKind;id:string};
 const root=document.getElementById('app');
 if(!root)throw new Error('No se ha encontrado el contenedor de la aplicación.');
@@ -23,15 +24,19 @@ let currentRoute='/inicio';
 let authError='';
 applyPreferences();
 function parseRoute(){let hash='/inicio';try{hash=decodeURI(location.hash.slice(1)||'/inicio');}catch{hash='/inicio';}const [path,query]=hash.split('?');return {path:path||'/inicio',qs:new URLSearchParams(query||'')};}
-function defaultRoute(s:Snapshot){return s.session.role==='private-teacher'?'/alumnos':s.session.role==='academy-admin'?'/inicio':s.session.role==='student'?'/inicio':'/inicio';}
+function defaultRoute(s:Snapshot){return s.session.role==='private-teacher'?'/tarde':s.session.role==='academy-admin'?'/inicio':s.session.role==='student'?'/inicio':'/inicio';}
 function navItems(s:Snapshot){const role=s.session.role;
- if(role==='private-teacher')return [{label:'Mis alumnos',url:'/alumnos',ico:'users'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
- if(role==='academy-admin')return [{label:'Grupos del centro',url:'/inicio',ico:'school'},{label:'Alumnos',url:'/alumnos',ico:'users'},{label:'Mis clases',url:'/clases',ico:'book'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
+ if(role==='family')return [{label:'Mi familia',url:'/inicio',ico:'home'}];
  if(role==='student')return [{label:'Mi aprendizaje',url:'/inicio',ico:'home'},{label:'Mis materias',url:'/materias',ico:'book'},{label:'Mis tareas',url:'/tareas',ico:'tasks'},{label:'Agenda',url:'/agenda',ico:'calendar'}];
- return [{label:'Inicio',url:'/inicio',ico:'home'},{label:'Mis clases',url:'/clases',ico:'school'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
+ const daily=[{label:'Mi tarde',url:'/tarde',ico:'clock'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'}];
+ const tools=[{label:'Familias',url:'/familias',ico:'users'},{label:'Recordatorios',url:'/recordatorios',ico:'bell'},{label:'Banco de ejercicios',url:'/biblioteca',ico:'folder'}];
+ const fees={label:'Mensualidades',url:'/mensualidades',ico:'file'};
+ if(role==='private-teacher')return [daily[0],{label:'Mis alumnos',url:'/alumnos',ico:'users'},...daily.slice(1),...tools,fees];
+ if(role==='academy-admin')return [{label:'Grupos del centro',url:'/inicio',ico:'school'},{label:'Alumnos',url:'/alumnos',ico:'users'},...daily,...tools,fees];
+ return [{label:'Inicio',url:'/inicio',ico:'home'},{label:'Mis clases',url:'/clases',ico:'school'},...daily,...tools];
 }
-function nav(s:Snapshot){const items=navItems(s);return `<aside class="sidebar"><a href="#${defaultRoute(s)}" class="brand" aria-label="Unespacio Aula, ir al inicio"><span class="brand-symbol"><i></i><i></i><i></i></span><span class="brand-name">unespacio <small>AULA</small></span></a><div class="sidebar-scroll"><span class="sidebar-section-label">TU ESPACIO</span><nav aria-label="Navegación principal">${items.map((item,i)=>`<a href="#${item.url}" class="nav-item ${currentRoute===item.url||currentRoute.startsWith(`${item.url}/`)?'is-active':''}">${icon(item.ico,19)} <span>${item.label}</span>${item.url==='/entregas'&&s.session.role!=='student'&&s.submissions.some(x=>x.status==='submitted')?`<span class="nav-counter">${s.submissions.filter(x=>x.status==='submitted').length}</span>`:''}</a>${i===3&&items.length>4?'<div class="sidebar-divider"></div><span class="sidebar-section-label">RECURSOS</span>':''}`).join('')}</nav></div><div class="sidebar-bottom"><div class="workspace-badge"><span class="avatar small">${h(s.session.initials)}</span><span><strong>${h(s.session.workspaceName)}</strong><small>${h(s.session.role==='academy-teacher'?'Profesor de academia':s.session.role==='academy-admin'?'Administración':s.session.role==='private-teacher'?'Profesor particular':'Alumno')}</small></span></div></div></aside>`;}
-function header(s:Snapshot){const date=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return `<header class="topbar"><button class="mobile-menu btn btn-icon" type="button" data-action="mobile-nav" aria-label="Abrir menú">${icon('menu')}</button><div class="search-holder"><label class="sr-only" for="global-search">Buscar en Unespacio Aula</label>${icon('search',18)}<input id="global-search" autocomplete="off" type="search" placeholder="Buscar alumnos, grupos o actividades…" value="${h(searchValue)}"/><div id="search-results" class="search-results" hidden></div></div><div class="top-controls"><span class="top-date">${h(date)}</span><button class="top-icon" type="button" data-action="toggle-notices" aria-label="Ver avisos" aria-expanded="${menu==='notices'}" title="Avisos">${icon('bell')}</button><a href="#/agenda" class="top-icon" aria-label="Ir a agenda" title="Agenda">${icon('calendar')}</a><button class="profile-trigger" type="button" data-action="toggle-profile" aria-expanded="${menu==='profile'}" aria-label="Opciones de cuenta"><span class="avatar small">${h(s.session.initials)}</span>${icon('down',14)}</button></div>${menu==='profile'?`<div class="top-dropdown profile-dropdown" role="menu"><div class="dropdown-user"><span class="avatar">${h(s.session.initials)}</span><div><strong>${h(s.session.name)}</strong><small>${h(s.session.workspaceName)}</small></div></div><a href="#/perfil" role="menuitem">${icon('user',17)} Mi perfil</a><a href="#/configuracion" role="menuitem">${icon('settings',17)} Configuración</a><button class="dropdown-signout" type="button" data-action="sign-out">${icon('rotate',17)} Cerrar sesión</button><div class="dropdown-build">Versión 0.9.0</div></div>`:''}${menu==='notices'?`<div class="top-dropdown notice-dropdown" role="dialog" aria-label="Avisos recientes"><div class="surface-header"><h3>Avisos recientes</h3><button class="btn btn-icon" data-action="close-menu" aria-label="Cerrar avisos">${icon('x',17)}</button></div>${s.notices.length?s.notices.slice(0,5).map(n=>`<div class="notice-compact"><strong>${h(n.title)}</strong><p>${h(n.body)}</p><small>${eDate(n.date)}</small></div>`).join(''):'<p class="muted">Sin avisos recientes.</p>'}</div>`:''}</header>`;}
+function nav(s:Snapshot){const items=navItems(s);return `<aside class="sidebar"><a href="#${defaultRoute(s)}" class="brand" aria-label="Unespacio Aula, ir al inicio"><span class="brand-symbol"><i></i><i></i><i></i></span><span class="brand-name">unespacio <small>AULA</small></span></a><div class="sidebar-scroll"><span class="sidebar-section-label">TU ESPACIO</span><nav aria-label="Navegación principal">${items.map((item,i)=>`<a href="#${item.url}" class="nav-item ${currentRoute===item.url||currentRoute.startsWith(`${item.url}/`)?'is-active':''}">${icon(item.ico,19)} <span>${item.label}</span>${item.url==='/entregas'&&s.session.role!=='student'&&s.submissions.some(x=>x.status==='submitted')?`<span class="nav-counter">${s.submissions.filter(x=>x.status==='submitted').length}</span>`:''}</a>${i===3&&items.length>4?'<div class="sidebar-divider"></div><span class="sidebar-section-label">RECURSOS</span>':''}`).join('')}</nav></div><div class="sidebar-bottom"><div class="workspace-badge"><span class="avatar small">${h(s.session.initials)}</span><span><strong>${h(s.session.workspaceName)}</strong><small>${h(s.session.role==='academy-teacher'?'Profesor de academia':s.session.role==='academy-admin'?'Administración':s.session.role==='private-teacher'?'Profesor particular':s.session.role==='family'?'Familia':'Alumno')}</small></span></div></div></aside>`;}
+function header(s:Snapshot){const date=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return `<header class="topbar"><button class="mobile-menu btn btn-icon" type="button" data-action="mobile-nav" aria-label="Abrir menú">${icon('menu')}</button><div class="search-holder" ${s.session.role==='family'?'hidden':''}><label class="sr-only" for="global-search">Buscar en Unespacio Aula</label>${icon('search',18)}<input id="global-search" autocomplete="off" type="search" placeholder="Buscar alumnos, grupos o actividades…" value="${h(searchValue)}"/><div id="search-results" class="search-results" hidden></div></div><div class="top-controls"><span class="top-date">${h(date)}</span><button class="top-icon" type="button" data-action="toggle-notices" aria-label="Ver avisos" aria-expanded="${menu==='notices'}" title="Avisos">${icon('bell')}</button><a href="#/agenda" class="top-icon" ${s.session.role==='family'?'hidden':''} aria-label="Ir a agenda" title="Agenda">${icon('calendar')}</a><button class="profile-trigger" type="button" data-action="toggle-profile" aria-expanded="${menu==='profile'}" aria-label="Opciones de cuenta"><span class="avatar small">${h(s.session.initials)}</span>${icon('down',14)}</button></div>${menu==='profile'?`<div class="top-dropdown profile-dropdown" role="menu"><div class="dropdown-user"><span class="avatar">${h(s.session.initials)}</span><div><strong>${h(s.session.name)}</strong><small>${h(s.session.workspaceName)}</small></div></div><a href="#/perfil" role="menuitem">${icon('user',17)} Mi perfil</a><a href="#/configuracion" role="menuitem">${icon('settings',17)} Configuración</a><button class="dropdown-signout" type="button" data-action="sign-out">${icon('rotate',17)} Cerrar sesión</button><div class="dropdown-build">Versión 0.10.0</div></div>`:''}${menu==='notices'?`<div class="top-dropdown notice-dropdown" role="dialog" aria-label="Avisos recientes"><div class="surface-header"><h3>Avisos recientes</h3><button class="btn btn-icon" data-action="close-menu" aria-label="Cerrar avisos">${icon('x',17)}</button></div>${s.notices.length?s.notices.slice(0,5).map(n=>`<div class="notice-compact"><strong>${h(n.title)}</strong><p>${h(n.body)}</p><small>${eDate(n.date)}</small></div>`).join(''):'<p class="muted">Sin avisos recientes.</p>'}</div>`:''}</header>`;}
 function formField(name:string,title:string,type='text',value='',extra=''){return `<label class="field"><span>${h(title)}</span><input name="${h(name)}" type="${type}" value="${h(value)}" ${extra}/></label>`;}
 function localDateTime(value:Date){const p=(n:number)=>String(n).padStart(2,'0');return value.getFullYear()+'-'+p(value.getMonth()+1)+'-'+p(value.getDate())+'T'+p(value.getHours())+':'+p(value.getMinutes());}
 function nextDayISO(){const d=new Date();d.setDate(d.getDate()+1);return localDateTime(d).slice(0,10)}
@@ -41,7 +46,45 @@ function renderModal(s:Snapshot,m:Modal){const suggested=nextClassTime();const g
  switch(m.kind){
  case 'new-student':title='Añadir alumno';form='student';body=`<p class="muted">Crea una ficha única. Después podrás organizar sus materias y clases.</p>${formField('name','Nombre completo','text','','required minlength="3" maxlength="120"')}${formField('level','Nivel educativo','text','','required maxlength="60"')}${formField('subjects','Materias (separadas por comas)','text','','required placeholder="Matemáticas, Inglés"')}`;submit='Crear ficha de alumno';break;
  case 'edit-student':title='Editar ficha de alumno';form='student-edit';body=`${formField('name','Nombre','text',student?.name||'','required minlength="3" maxlength="120"')}${formField('level','Nivel','text',student?.level||'','required')}${formField('subjects','Materias (separadas por comas)','text',student?.subjects.join(', ')||'','required')}`;submit='Actualizar alumno';break;
- case 'invite-student':case 'invite-teacher':title='Invitar a '+(m.kind==='invite-teacher'?'un profesor':'un alumno');form='invite';body='<p class="muted">Se creará un enlace privado, válido durante 72 horas. La persona podrá activar su cuenta. Confirma la autorización necesaria antes de invitar a menores.</p><p><strong>'+(m.kind==='invite-student'?h(student?.name||'Alumno'):'Profesor de academia')+'</strong></p><p class="muted">En la demostración esta acción no envía invitaciones: requiere el servidor privado.</p>';submit='Generar enlace de invitación';break;
+ case 'invite-student':case 'invite-teacher':case 'invite-family':title=m.kind==='invite-family'?'Invitar a una familia':'Invitar a '+(m.kind==='invite-teacher'?'un profesor':'un alumno');form='invite';body='<p class="muted">Se creará un enlace privado, válido durante 72 horas. La persona podrá activar su cuenta. Confirma la autorización necesaria antes de invitar a menores.</p><p><strong>'+(m.kind!=='invite-teacher'?h(student?.name||'Alumno'):'Profesor de academia')+'</strong></p><p class="muted">En la demostración esta acción no envía invitaciones: requiere el servidor privado.</p>';submit='Generar enlace de invitación';break;
+ case 'new-report':{
+  if(!student)break;
+  const raw=parseRoute().qs.get('semana')||monday(),week=isDay(raw)?monday(raw):monday();
+  const old=(s.reports||[]).find(r=>r.studentId===student.id&&r.week===week&&r.authorId===s.session.userId);
+  title='Resumen de '+student.name;form='publish-report';
+  body='<p class="muted">Borrador automático para la semana del '+h(eDate(week,true))+'. Revisa que el texto sea adecuado y no incluya información de otros alumnos.</p><input type="hidden" name="week" value="'+h(week)+'">'+textarea('text','Resumen para la familia',old?.text||reportDraft(s,student.id,week),true)+'<label class="ua-checkbox-field"><input type="checkbox" name="approved" required> He revisado el resumen y autorizo su publicación a esta familia.</label>';
+  submit='Publicar resumen';break;
+ }
+ case 'edit-fee':{
+  const raw=parseRoute().qs.get('mes')||localDay().slice(0,7),month=/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)?raw:localDay().slice(0,7);
+  const old=(s.fees||[]).find(x=>x.studentId===m.id&&x.month===month);
+  title='Mensualidad de '+(student?.name||'alumno');form='fee';
+  body='<p class="muted">Anotación manual del mes '+h(month)+'. No se realizará ningún cobro.</p><input type="hidden" name="month" value="'+h(month)+'">'+formField('amount','Cuota del mes (€)','number',old?(old.amountCents/100).toFixed(2):'','required min="0" max="10000" step="0.01"')+'<label class="ua-checkbox-field"><input type="checkbox" name="paid" '+(old?.paid?'checked':'')+'> La familia ya ha pagado</label>';
+  submit='Guardar registro';break;
+ }
+ case 'share-resource':{
+  const [kind,sourceId]=m.id.split(':');
+  const source=kind==='assignment'?s.assignments.find(a=>a.id===sourceId):s.materials.find(x=>x.id===sourceId);
+  if(!source)break;
+  const individual=s.session.role==='private-teacher';
+  const subjects=[...new Set(s.students.flatMap(x=>x.subjects))].sort();
+  const recipients=individual?s.students.map(x=>({id:x.id,name:x.name,detail:x.level+' · '+x.subjects.join(', ')})):s.groups.map(g=>({id:g.id,name:g.name,detail:g.subject}));
+  title=kind==='assignment'?'Asignar ejercicio':'Compartir recurso';form='share-resource';
+  body='<p class="muted">Reutiliza «'+h(source.title)+'» en varios '+(individual?'alumnos':'grupos')+'. Comprueba que no contenga datos de otros alumnos.</p>'+
+  (individual?'<label class="field"><span>Materia común a los destinatarios</span><select name="subject" required>'+subjects.map(x=>'<option value="'+h(x)+'" '+(x===source.subject?'selected':'')+'>'+h(x)+'</option>').join('')+'</select></label>':'')+
+  '<fieldset class="field"><legend>Destinatarios</legend><div class="group-student-choices">'+recipients.map(x=>'<label><input type="checkbox" name="targets" value="'+h(x.id)+'"> '+h(x.name)+' · '+h(x.detail)+'</label>').join('')+'</div></fieldset>'+
+  (kind==='assignment'?formField('dueDate','Fecha de entrega','date',nextDayISO(),'required'):'')+
+  '<label class="ua-checkbox-field"><input type="checkbox" name="reviewed" required> He revisado el contenido antes de compartirlo.</label>';
+  submit='Compartir con seleccionados';break;
+ }
+ case 'study-block':{
+  const raw=parseRoute().qs.get('dia')||localDay(),day=isDay(raw)?raw:localDay();
+  title='Nuevo bloque de refuerzo';form='study-block';
+  body='<p class="muted">Varios niños pueden trabajar a la vez en materias distintas. Cada uno tendrá su propia sesión y seguimiento.</p>'+formField('start','Comienza','datetime-local',day+'T16:00','required')+formField('end','Termina','datetime-local',day+'T17:00','required')+
+  '<fieldset class="field"><legend>Alumnos y materia de cada uno</legend><div class="ua10-block-picker">'+s.students.map(st=>'<div><label><input type="checkbox" name="students" value="'+h(st.id)+'"> '+h(st.name)+'</label><select name="subject-'+h(st.id)+'" aria-label="Materia de '+h(st.name)+'">'+st.subjects.map(sub=>'<option value="'+h(sub)+'">'+h(sub)+'</option>').join('')+'</select></div>').join('')+'</div></fieldset>'+
+  '<label class="ua-checkbox-field"><input type="checkbox" name="recurring"> Repetir durante ocho semanas</label>';
+  submit='Programar bloque';break;
+ }
  case 'new-group':title='Nuevo grupo';form='group';body=`<p class="muted">Organiza una clase para compartir temas y tareas con todo el grupo.</p>${formField('name','Nombre del grupo','text','','required placeholder="Matemáticas · 2.º ESO"')}${formField('subject','Asignatura','text','','required')}${formField('level','Nivel','text','','required')}<label class="field"><span>Profesor asignado</span><select name="teacherId" required>${(s.teachers||[{id:"nora",name:"Nora Reyes"}]).map(t=>`<option value="${h(t.id)}">${h(t.name)}</option>`).join("")}</select></label><label class="field"><span>Color de la clase</span><select name="color"><option value="blue">Azul</option><option value="teal">Turquesa</option><option value="violet">Violeta</option><option value="rose">Coral</option></select></label><fieldset class="field"><legend>Alumnos del grupo</legend><div class="group-student-choices">${s.students.map(st=>`<label><input type="checkbox" name="students" value="${h(st.id)}"> ${h(st.name)} · ${h(st.level)}</label>`).join('')}</div></fieldset>${textarea('description','Descripción (opcional)')}`;submit='Crear grupo';break;
  case 'edit-group':
   title='Editar grupo';form='group-edit';body=
@@ -79,11 +122,11 @@ function renderModal(s:Snapshot,m:Modal){const suggested=nextClassTime();const g
  (groupOfLesson?'<fieldset class="field"><legend>Alumnos presentes (marcar únicamente los presentes)</legend><div class="group-student-choices">'+members.map(st=>'<label><input type="checkbox" name="present" value="'+h(st.id)+'" '+(lesson?.attendedStudentIds?.includes(st.id)?'checked':'')+'/> '+h(st.name)+'</label>').join('')+'</div></fieldset>':'')+
  textarea('summary','Qué se ha trabajado',lesson?.summary||'')+
  textarea('nextStep','Objetivo para la próxima clase',lesson?.nextStep||'')+
- '<div class="work-finish-homework"><strong>Deberes (opcional)</strong><p class="muted">Al completar estos campos, se crea una actividad para este alumno o grupo.</p>'+
+ (lesson?.attendance?'<p class="muted">Si necesitas añadir más deberes, usa las actividades del alumno o grupo.</p>':'<div class="work-finish-homework"><strong>Deberes (opcional)</strong><p class="muted">Al completar estos campos, se crea una actividad para este alumno o grupo.</p>'+
  formField('homeworkTitle','Título de la tarea','text','','maxlength="120" placeholder="Ejercicios 4 y 5"')+
  textarea('homeworkInstructions','Instrucciones','')+
  formField('homeworkDue','Fecha de entrega','date',nextDayISO())+
- '</div>';
+ '</div>');
  submit='Guardar y preparar siguiente clase';break;
  }
  case 'prepare':title=lesson?'Preparar o registrar sesión':'Registrar sesión';form='lesson';body=`<p class="muted">${h(lesson?.subject||'Clase')} · ${lesson?`${eDate(lesson.start)} ${eTime(lesson.start)}`:'Nueva sesión'}</p>${formField('subject','Materia','text',lesson?.subject||'','required')}${formField('start','Inicio','datetime-local',lesson?.start.slice(0,16)||suggested.start,'required')}${formField('end','Final','datetime-local',lesson?.end.slice(0,16)||suggested.end,'required')}${textarea('preparation','Preparación y objetivos',lesson?.preparation||'')}${textarea('summary','Qué se ha trabajado',lesson?.summary||'')}${textarea('nextStep','Para la siguiente sesión',lesson?.nextStep||'')}`;submit='Guardar seguimiento';break;
@@ -131,14 +174,24 @@ appRoot.addEventListener('click',async e=>{const target=validActionTarget(e.targ
   }catch(err){say(err instanceof Error?err.message:'No se pudo abrir el archivo.');}return;
  }
  if(action==='copy-lesson-summary'&&snapshot){const l=snapshot.lessons.find(x=>x.id===id);if(!l||!l.summary)return say('Esta clase todavía no tiene seguimiento.');const content='Resumen de clase · '+l.subject+'\n'+eDate(l.start)+'\nTrabajado: '+l.summary+(l.nextStep?'\nPara la próxima: '+l.nextStep:'');try{await navigator.clipboard.writeText(content);say('Resumen copiado. Revísalo antes de compartirlo con una familia.')}catch{say('No se pudo copiar. Comprueba los permisos del navegador.')}return;}
- if(['new-group','edit-group','new-student','edit-student','invite-student','invite-teacher','new-topic','edit-topic','new-material','new-assignment','reuse-assignment','new-student-material','new-student-assignment','new-notice','finish-lesson','grade','prepare','new-lesson'].includes(action)){openModal(action as ModalKind,id);return;}
+ if(action==='copy-fee-reminder'&&snapshot){
+  const fee=snapshot.fees?.find(f=>f.id===id&&!f.paid);
+  if(!fee)return say('No hay una mensualidad pendiente.');
+  const month=new Date(fee.month+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const amount=(fee.amountCents/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+  try{await navigator.clipboard.writeText('Hola, os recordamos que tenemos anotada como pendiente la cuota de las clases de '+month+' ('+amount+'). Si ya la habéis abonado, por favor, avisadnos para actualizar el registro. Gracias.');say('Recordatorio copiado. Revísalo antes de compartirlo.')}
+  catch{say('No se pudo copiar. Revisa los permisos del navegador.')}return;
+ }
+ if(snapshot?.session.role==='family')return;
+ if(['new-group','edit-group','new-student','edit-student','invite-student','invite-teacher','invite-family','new-report','edit-fee','share-resource','study-block','new-topic','edit-topic','new-material','new-assignment','reuse-assignment','new-student-material','new-student-assignment','new-notice','finish-lesson','grade','prepare','new-lesson'].includes(action)){openModal(action as ModalKind,id);return;}
 });
 appRoot.addEventListener('input',e=>{const el=e.target;if(el instanceof HTMLInputElement&&el.id==='global-search'){searchValue=el.value;updateSearch();}});
 appRoot.addEventListener('change',e=>{const el=e.target;if(el instanceof HTMLSelectElement&&el.id==='material-kind'){const dynamic=document.querySelector('.material-dynamic');if(!dynamic)return;dynamic.innerHTML=el.value==='text'?`<label class="field"><span>Contenido de la explicación</span><textarea rows="4" name="content"></textarea></label>`:el.value==='link'?`<label class="field"><span>Enlace</span><input name="url" type="url" placeholder="https://..." required></label>`:`<label class="field"><span>Archivo</span><input name="file" type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp" required><small>PDF, DOCX, TXT o imágenes · Máximo 10 MB.</small></label>`;}});
 appRoot.addEventListener('submit',async e=>{const form=e.target;if(!(form instanceof HTMLFormElement))return;e.preventDefault();if(busy)return;
+ if(form.dataset.form==='bank-filter'){location.hash='#/biblioteca?q='+encodeURIComponent(String(new FormData(form).get('q')||''));return;}
  if(form.dataset.form==='development-login'&&isDevelopment){
   const role=String(new FormData(form).get('role')||'') as Role;
-  if(!(['academy-teacher','private-teacher','academy-admin','student'] as string[]).includes(role))return;
+  if(!(['academy-teacher','private-teacher','academy-admin','student','family'] as string[]).includes(role))return;
   (gateway as DevelopmentGateway).setRole(role);searchValue='';snapshot=await gateway.getSnapshot();modal=null;menu=null;
   location.hash=`#${defaultRoute(snapshot)}`;render();return;
  }
@@ -160,9 +213,27 @@ appRoot.addEventListener('submit',async e=>{const form=e.target;if(!(form instan
  else if(kind==='invite'){
   if(isDevelopment)throw new Error('Las invitaciones se enviarán desde la aplicación privada, no desde esta demostración.');
   if(!gateway.createInvite)throw new Error('Invitaciones no configuradas.');
-  const result=await gateway.createInvite(modal?.kind==='invite-teacher'?'academy-teacher':'student',modal?.kind==='invite-student'?id:undefined);
+  const role=modal?.kind==='invite-teacher'?'academy-teacher':modal?.kind==='invite-family'?'family':'student';
+  const result=await gateway.createInvite(role,role==='academy-teacher'?undefined:id);
   try{await navigator.clipboard.writeText(result.url);await reload('Enlace privado copiado. Compártelo con la persona indicada.')}catch{window.prompt('Copia este enlace privado para enviarlo a la persona indicada:',result.url);await reload('Invitación creada.');}
   return;
+ }
+ else if(kind==='publish-report'){
+  if(data.get('approved')!=='on')throw new Error('Revisa el resumen antes de publicarlo.');
+  await gateway.publishReport({studentId:id,week:String(data.get('week')||''),text:String(data.get('text')||'')});
+ }
+ else if(kind==='fee'){
+  const amount=String(data.get('amount')||'');if(!amount)throw new Error('Introduce un importe.');
+  await gateway.setFee({studentId:id,month:String(data.get('month')||''),amountCents:Math.round(Number(amount)*100),paid:data.get('paid')==='on'});
+ }
+ else if(kind==='share-resource'){
+  if(data.get('reviewed')!=='on')throw new Error('Revisa el contenido.');
+  const [kind,sourceId]=id.split(':');if(kind!=='assignment'&&kind!=='material')throw new Error('Recurso incorrecto.');
+  await gateway.shareResource({sourceId,kind,targetIds:data.getAll('targets').map(String),subject:String(data.get('subject')||''),dueDate:String(data.get('dueDate')||'')});
+ }
+ else if(kind==='study-block'){
+  await gateway.saveStudyBlock({students:data.getAll('students').map(String).map(studentId=>({studentId,subject:String(data.get('subject-'+studentId)||'')})),start:String(data.get('start')||''),end:String(data.get('end')||''),recurring:data.get('recurring')==='on'});
+  location.hash='#/tarde?dia='+encodeURIComponent(String(data.get('start')||'').slice(0,10));
  }
  else if(kind==='group'||kind==='group-edit'){
   const payload={name:String(data.get('name')||''),subject:String(data.get('subject')||''),level:String(data.get('level')||''),teacherId:String(data.get('teacherId')||''),studentIds:data.getAll('students').map(String),color:String(data.get('color')||'blue') as 'blue'|'teal'|'violet'|'rose',description:String(data.get('description')||'')};
@@ -195,7 +266,8 @@ function authScreen(message=''){
   ['academy-teacher','Nora Reyes','Profesora de academia'],
   ['private-teacher','Daniel Ruiz','Profesor particular'],
   ['academy-admin','Ana Cortés','Administradora del centro'],
-  ['student','Lucía Martín','Alumna']
+  ['student','Lucía Martín','Alumna'],
+  ['family','Carmen Martín','Familiar de Lucía']
  ];
  appRoot.innerHTML=`<div class="login-shell">
   <section class="login-aside" aria-label="Bienvenida a Unespacio Aula">

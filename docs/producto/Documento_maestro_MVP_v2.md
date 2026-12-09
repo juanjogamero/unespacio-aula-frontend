@@ -153,3 +153,19 @@ Mantener separadas **decisión de alcance**, **hipótesis**, **prototipo impleme
 - **§7:** Entidades y relaciones ampliadas para alumno con materias y grupos sin duplicación; sesiones y recurrencia.
 - **§9–10:** Fases y criterios de éxito pasan a medir preparación de sesiones y tareas individuales/grupales, no solo creación de cursos.
 - **§14:** Próximo hito: validar recorridos Profesor y Academia antes de seguir ampliando el campus visual.
+
+
+## Anexo de alcance aprobado · 0.10.0 (9 de diciembre de 2026)
+
+Se amplía el MVP por autorización del titular del proyecto, conservando dos modos (Profesor y Academia). Las seis mejoras se acotan así:
+
+| Entregable | Alcance de esta iteración |
+|---|---|
+| Mi tarde | Bloques de refuerzo simultáneo para el profesor particular con una sesión por alumno y materia; la academia mantiene su organización por grupos |
+| Portal familiar | Acceso privado invitado de solo lectura ligado a una ficha de alumno; próximas clases, asistencia, tareas pendientes y resúmenes publicados |
+| Resumen semanal | Borrador determinista de la semana a partir de asistencia, tareas y notas individuales. Revisión expresa antes de publicar; las notas de grupo no se incluyen automáticamente |
+| Recordatorios | Avisos internos de próximas sesiones, entregas pendientes e incidencias de asistencia, calculados al consultar la aplicación. Envío externo pendiente |
+| Banco de recursos | Búsqueda por título, materia o nivel y reutilización de materiales, archivos y tareas a varios alumnos o grupos sin subirlos otra vez. Revisar contenido para evitar compartir datos personales |
+| Mensualidades | Registro manual por alumno y mes, importe y estado pagada/pendiente; mensaje copiable. Solo titular/administrador. No pagos ni facturación |
+
+Decisión de implementación: una cuenta familiar se vincula inicialmente a un alumno; acceso mediante enlace de invitación manual. Se mantiene la exclusión de IA, pasarela de pago, facturación, videoconferencia y analítica avanzada. Tarifas comerciales siguen pendientes de validar. La versión GitHub Pages continúa usando datos ficticios locales. El backend privado no se encuentra alojado en producción; antes de un piloto con menores siguen siendo obligatorios recuperación/verificación de cuentas, revisión de seguridad, escaneo de archivos, copias de seguridad y procedimientos de privacidad y revocación de accesos.

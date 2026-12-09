@@ -1,4 +1,4 @@
-import type { Gateway,Snapshot,TopicInput,StudentInput,GroupInput,Topic,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,Material,FinishLessonInput,NoticeInput } from './types.js';
+import type { Gateway,Snapshot,TopicInput,StudentInput,GroupInput,Topic,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,Material,FinishLessonInput,NoticeInput,ReportInput,FeeInput,ShareInput,StudyBlockInput } from './types.js';
 import {safeExternalUrl,validateUpload,clampScore} from './security.js';
 export class HttpError extends Error {constructor(public readonly status:number,message:string){super(message);this.name='HttpError';}}
 const PREFIX='/api/v1';
@@ -49,7 +49,11 @@ export class HttpGateway implements Gateway {
  async updateStudent(id:string,input:StudentInput){await request(`/students/${encodeURIComponent(id)}`,'PATCH',input);}
  async publishNotice(input:NoticeInput){await request('/notices','POST',input);}
  async finishLesson(input:FinishLessonInput){await request(`/lessons/${encodeURIComponent(input.lessonId)}/finish`,'POST',input);}
- async createInvite(role:'academy-teacher'|'student',studentId?:string){return request<{url:string}>('/admin/invites','POST',{role,studentId});}
+ async publishReport(input:ReportInput){await request('/reports','POST',input);}
+ async setFee(input:FeeInput){await request('/fees','POST',input);}
+ async shareResource(input:ShareInput){await request('/resources/share','POST',input);}
+ async saveStudyBlock(input:StudyBlockInput){await request('/study-blocks','POST',input);}
+ async createInvite(role:'academy-teacher'|'student'|'family',studentId?:string){return request<{url:string}>('/admin/invites','POST',{role,studentId});}
  async activateInvitation(code:string,name:string,email:string,password:string){const csrf=await request<{csrfToken:string}>('/auth/csrf');csrfFromSession=csrf.csrfToken;await request('/invites/activate','POST',{code,name,email,password});}
  async openSubmission(submission:{id:string}){const result=await request<{url:string}>(`/submissions/${encodeURIComponent(submission.id)}/access`);const url=safeExternalUrl(result.url);return url&&url.startsWith('https://')?url:null;}
  async openMaterial(material:Material){const result=await request<{url:string}>(`/materials/${encodeURIComponent(material.id)}/access`);const url=safeExternalUrl(result.url);return url&&url.startsWith('https://')?url:null;}

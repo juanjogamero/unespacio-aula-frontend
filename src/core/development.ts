@@ -1,4 +1,5 @@
-import type {Gateway, Snapshot,Role,Session,Student,Group,Topic,Material,Assignment,Submission,Lesson,Notice,TopicInput,StudentInput,GroupInput,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,FinishLessonInput,NoticeInput } from './types.js';
+import type {Gateway, Snapshot,Role,Session,Student,Group,Topic,Material,Assignment,Submission,Lesson,Notice,TopicInput,StudentInput,GroupInput,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,FinishLessonInput,NoticeInput,WeeklyReport,Fee,ReportInput,FeeInput,ShareInput,StudyBlockInput } from './types.js';
+import {localDay,shiftDay,isDay,monday} from './followup.js';
 import {clampScore,safeExternalUrl,validateUpload} from './security.js';
 import {saveLocalFile,readLocalFile} from './local-files.js';
 const ACADEMY='academy-olivar';const PRIVATE='profesor-particular';
@@ -6,6 +7,7 @@ const USERS:Record<Role,Session>={
  'academy-teacher':{userId:'nora',name:'Nora Reyes',initials:'NR',role:'academy-teacher',workspaceId:ACADEMY,workspaceName:'Academia Olivar'},
  'academy-admin':{userId:'admin',name:'Ana Cortés',initials:'AC',role:'academy-admin',workspaceId:ACADEMY,workspaceName:'Academia Olivar'},
  'private-teacher':{userId:'daniel',name:'Daniel Ruiz',initials:'DR',role:'private-teacher',workspaceId:PRIVATE,workspaceName:'Espacio de Daniel'},
+ 'family':{userId:'lucia',name:'Carmen Martín',initials:'CM',role:'family',workspaceId:PRIVATE,workspaceName:'Espacio de Daniel'},
  'student':{userId:'lucia',name:'Lucía Martín',initials:'LM',role:'student',workspaceId:PRIVATE,workspaceName:'Clases particulares'}
 };
 const groups:Group[]=[
@@ -68,6 +70,14 @@ function seedDates(){
  notices.forEach(n=>n.date=move(n.date));
 }
 seedDates();
+const today=localDay(),lastDay=shiftDay(today,-7);
+lessons.push(
+ {id:'l-demo-today1',studentId:'lucia',subject:'Matemáticas',start:today+'T16:00:00',end:today+'T17:00:00',preparation:'Repasar ecuaciones y preparar el examen.'},
+ {id:'l-demo-today2',studentId:'marcos',subject:'Matemáticas',start:today+'T16:00:00',end:today+'T17:00:00',preparation:'Resolver problemas de proporcionalidad.'},
+ {id:'l-demo-past',studentId:'lucia',subject:'Matemáticas',start:lastDay+'T16:00:00',end:lastDay+'T17:00:00',attendance:'realizada',summary:'Practicamos ecuaciones sencillas.',nextStep:'Repasar ecuaciones con paréntesis.'}
+);
+const reports:WeeklyReport[]=[{id:'r-demo',studentId:'lucia',week:monday(lastDay),text:'Esta semana Lucía ha practicado ecuaciones. Seguiremos reforzando los problemas con paréntesis.',authorId:'daniel',publishedAt:lastDay+'T18:00:00'}];
+const fees:Fee[]=[{id:'f-demo1',studentId:'lucia',month:today.slice(0,7),amountCents:6000,paid:true},{id:'f-demo2',studentId:'marcos',month:today.slice(0,7),amountCents:5000,paid:false}];
 let uid=300;
 /** Solo GitHub Pages de desarrollo: almacenamiento local ficticio sin autenticación. No incluido en producción. */
 export class DevelopmentGateway implements Gateway {
@@ -79,7 +89,7 @@ export class DevelopmentGateway implements Gateway {
    if(raw){const saved=JSON.parse(raw);
     if(saved&&['topics','materials','assignments','submissions','lessons','students','groups'].every(k=>Array.isArray(saved[k]))){
      topics.splice(0,topics.length,...saved.topics);materials.splice(0,materials.length,...saved.materials);
-     assignments.splice(0,assignments.length,...saved.assignments);submissions.splice(0,submissions.length,...saved.submissions);lessons.splice(0,lessons.length,...saved.lessons);students.splice(0,students.length,...saved.students);groups.splice(0,groups.length,...saved.groups);if(Array.isArray(saved.notices))notices.splice(0,notices.length,...saved.notices);
+     assignments.splice(0,assignments.length,...saved.assignments);submissions.splice(0,submissions.length,...saved.submissions);lessons.splice(0,lessons.length,...saved.lessons);students.splice(0,students.length,...saved.students);groups.splice(0,groups.length,...saved.groups);if(Array.isArray(saved.notices))notices.splice(0,notices.length,...saved.notices);if(Array.isArray(saved.reports))reports.splice(0,reports.length,...saved.reports);if(Array.isArray(saved.fees))fees.splice(0,fees.length,...saved.fees);
      uid=Number.isSafeInteger(saved.uid)&&saved.uid>300?saved.uid:300;
     }
    }
@@ -87,7 +97,7 @@ export class DevelopmentGateway implements Gateway {
    if(r&&Object.prototype.hasOwnProperty.call(USERS,r))this.role=r as Role;
   }catch{ /* Datos ficticios dañados: conservar estado inicial */ }
  }
- private persist(){try{localStorage.setItem('unespacio.dev.data.v2',JSON.stringify({topics,materials,assignments,submissions,lessons,students,groups,notices,uid}));}catch{throw new Error('El navegador no permite guardar cambios. Revisa el almacenamiento disponible.');}}
+ private persist(){try{localStorage.setItem('unespacio.dev.data.v2',JSON.stringify({topics,materials,assignments,submissions,lessons,students,groups,notices,reports,fees,uid}));}catch{throw new Error('El navegador no permite guardar cambios. Revisa el almacenamiento disponible.');}}
  signOut(){this.role=null;try{sessionStorage.removeItem('unespacio.dev.session.v1')}catch{}}
 
  private uploads=new Map<string,File>();
@@ -96,12 +106,18 @@ export class DevelopmentGateway implements Gateway {
  async getSnapshot():Promise<Snapshot>{
   if(!this.role)throw new Error('Selecciona una cuenta para acceder al entorno de desarrollo.');
   const session=structuredClone(USERS[this.role]);
-  const isStudent=session.role==='student',isPrivate=session.role==='private-teacher';
+  const reader=['student','family'].includes(session.role),family=session.role==='family',isPrivate=session.role==='private-teacher',owner=isPrivate||session.role==='academy-admin';
   const allowedGroups=groups.filter(g=>session.role==='academy-admin'&&g.workspaceId===ACADEMY||session.role==='academy-teacher'&&g.teacherId===session.userId);
-  const allowedStudents=students.filter(s=>isStudent?s.id==='lucia':isPrivate?s.workspaceId===PRIVATE:s.workspaceId===ACADEMY);
+  const allowedStudents=students.filter(s=>reader?s.id==='lucia':isPrivate?s.workspaceId===PRIVATE:session.role==='academy-admin'?s.workspaceId===ACADEMY:allowedGroups.some(g=>g.studentIds.includes(s.id)));
   const studentIds=new Set(allowedStudents.map(s=>s.id));const groupIds=new Set(allowedGroups.map(g=>g.id));
-  const relevant=(x:{groupId?:string;studentId?:string})=>(x.groupId!==undefined&&groupIds.has(x.groupId))||(x.studentId!==undefined&&studentIds.has(x.studentId));
-  return structuredClone({session,teachers:[{id:'nora',name:'Nora Reyes'}],groups:allowedGroups,students:allowedStudents,topics:topics.filter(t=>groupIds.has(t.groupId)),materials:materials.filter(relevant),assignments:assignments.filter(relevant),submissions:submissions.filter(s=>assignments.filter(relevant).some(a=>a.id===s.assignmentId)&&(!isStudent||s.studentId==='lucia')),lessons:lessons.filter(relevant),notices:notices.filter(n=>n.groupId&&groupIds.has(n.groupId))});
+  const relevant=(x:{groupId?:string;studentId?:string})=>x.groupId!==undefined?groupIds.has(x.groupId):x.studentId!==undefined&&studentIds.has(x.studentId);
+  const allowedAssignments=assignments.filter(relevant);
+  const allowedSubmissions=submissions.filter(s=>allowedAssignments.some(a=>a.id===s.assignmentId)&&(!reader||s.studentId==='lucia'));
+  return structuredClone({session,teachers:session.role==='academy-admin'?[{id:'nora',name:'Nora Reyes'}]:[],groups:allowedGroups,students:allowedStudents,topics:family?[]:topics.filter(t=>groupIds.has(t.groupId)),materials:family?[]:materials.filter(relevant),
+   assignments:family?allowedAssignments.map(a=>({...a,instructions:'',createdBy:''})):allowedAssignments,
+   submissions:family?allowedSubmissions.map(a=>({...a,text:'',fileName:undefined,feedback:undefined})):allowedSubmissions,
+   lessons:reader?lessons.filter(relevant).map(l=>({...l,summary:undefined,nextStep:undefined,preparation:undefined,attendedStudentIds:l.attendedStudentIds?.filter(id=>id==='lucia')})):lessons.filter(relevant),
+   notices:notices.filter(n=>n.groupId&&groupIds.has(n.groupId)),reports:reports.filter(r=>studentIds.has(r.studentId)&&(owner||family||session.role==='academy-teacher'&&r.authorId===session.userId)),fees:owner?fees.filter(r=>studentIds.has(r.studentId)):[]});
  }
  async createStudent(input:StudentInput){
   if(this.role!=='academy-admin'&&this.role!=='private-teacher')throw new Error('No tienes permiso para crear alumnos.');
@@ -117,8 +133,8 @@ export class DevelopmentGateway implements Gateway {
   if(input.teacherId!=='nora')throw new Error('El profesor no está disponible en este espacio de desarrollo.');
   groups.push({id:`grp${uid++}`,workspaceId:ACADEMY,name,subject,level,teacherId:input.teacherId,studentIds:[...new Set(input.studentIds)],color:input.color,description:input.description.trim()});this.persist();
  }
- private requireTeacher(){if(!this.role||this.role==='student')throw new Error('Esta acción corresponde al profesorado.');}
- private requireGroup(groupId:string){if(this.role==='private-teacher'||this.role==='student'||(this.role==='academy-teacher'&&!groups.some(g=>g.id===groupId&&g.teacherId==='nora')))throw new Error('No puedes modificar esta clase con la cuenta actual.');}
+ private requireTeacher(){if(!this.role||this.role==='student'||this.role==='family')throw new Error('Esta acción corresponde al profesorado.');}
+ private requireGroup(groupId:string){if(this.role==='private-teacher'||this.role==='student'||this.role==='family'||(this.role==='academy-teacher'&&!groups.some(g=>g.id===groupId&&g.teacherId==='nora')))throw new Error('No puedes modificar esta clase con la cuenta actual.');}
  private validateScope(input:{groupId?:string;studentId?:string}){if(input.groupId)this.requireGroup(input.groupId);else if(input.studentId){if(this.role!=='private-teacher'||!students.some(s=>s.id===input.studentId&&s.workspaceId===PRIVATE))throw new Error('No puedes modificar ese alumno.');}else throw new Error('Selecciona una clase o un alumno.');}
 
  async updateGroup(id:string,input:GroupInput){
@@ -179,6 +195,7 @@ export class DevelopmentGateway implements Gateway {
    if(!group||attended.some(id=>!group.studentIds.includes(id)))throw new Error('Hay alumnos que no pertenecen al grupo.');
   }else if(attended.length)throw new Error('Esta clase no tiene alumnos de grupo.');
   if(input.homework){
+   if(lesson.attendance)throw new Error('La clase ya está cerrada. Añade tareas desde su ficha.');
    const hw=input.homework;
    if(input.attendance!=='realizada'||hw.title.trim().length<2||!hw.instructions.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(hw.dueDate)||Number.isNaN(new Date(hw.dueDate+'T12:00:00').getTime())||new Date(hw.dueDate+'T12:00:00').toISOString().slice(0,10)!==hw.dueDate)throw new Error('Completa correctamente los deberes y la fecha.');
   }
@@ -195,6 +212,59 @@ export class DevelopmentGateway implements Gateway {
   this.persist();
  }
 
+
+ async publishReport(input:ReportInput){
+  this.requireTeacher();const scope=await this.getSnapshot();
+  if(!scope.students.some(st=>st.id===input.studentId))throw new Error('Alumno no asignado.');
+  if(!isDay(input.week)||monday(input.week)!==input.week||input.text.trim().length<3||input.text.length>4000)throw new Error('Revisa la semana y el resumen.');
+  const payload={...input,text:input.text.trim(),authorId:scope.session.userId,publishedAt:new Date().toISOString()};
+  const old=reports.find(r=>r.studentId===input.studentId&&r.week===input.week&&r.authorId===payload.authorId);
+  if(old)Object.assign(old,payload);else reports.push({id:'r'+uid++,...payload});this.persist();
+ }
+ async setFee(input:FeeInput){
+  if(this.role!=='private-teacher'&&this.role!=='academy-admin')throw new Error('No tienes permiso para gestionar mensualidades.');
+  const scope=await this.getSnapshot();
+  if(!scope.students.some(st=>st.id===input.studentId)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)||!Number.isSafeInteger(input.amountCents)||input.amountCents<0||input.amountCents>1000000||typeof input.paid!=='boolean')throw new Error('Revisa alumno, mes e importe.');
+  const old=fees.find(x=>x.studentId===input.studentId&&x.month===input.month);
+  if(old)Object.assign(old,input);else fees.push({id:'f'+uid++,...input});this.persist();
+ }
+ async shareResource(input:ShareInput){
+  this.requireTeacher();const scope=await this.getSnapshot(),ids=[...new Set(input.targetIds)];
+  const source=input.kind==='assignment'?scope.assignments.find(a=>a.id===input.sourceId):scope.materials.find(m=>m.id===input.sourceId);
+  if(!source||!ids.length||ids.length>40)throw new Error('Selecciona el recurso y sus destinatarios.');
+  const targets=ids.map(id=>{
+   if(this.role==='private-teacher'){
+    const st=scope.students.find(s=>s.id===id);
+    if(!st?.subjects.includes(input.subject))throw new Error('Selecciona una materia común a los alumnos.');
+    return {studentId:id,subject:input.subject};
+   }
+   const g=scope.groups.find(x=>x.id===id);if(!g)throw new Error('Grupo no asignado.');return {groupId:id,subject:g.subject};
+  });
+  const a=input.kind==='assignment'?scope.assignments.find(x=>x.id===input.sourceId):null;
+  const m=input.kind==='material'?scope.materials.find(x=>x.id===input.sourceId):null;
+  if(a){
+   if(!input.dueDate||!isDay(input.dueDate))throw new Error('Selecciona una fecha de entrega.');
+   for(const to of targets)assignments.push({id:'a'+uid++,...to,title:a.title,instructions:a.instructions,dueDate:input.dueDate,maxScore:10,createdBy:scope.session.userId});
+  }else if(m){
+   const file=m.kind==='file'?(this.uploads.get(m.id)||await readLocalFile('material:'+m.id)):null;
+   if(m.kind==='file'&&!file)throw new Error('El archivo original no está disponible.');
+   for(const to of targets){const id='m'+uid++;if(file)await saveLocalFile('material:'+id,file);materials.push({id,...to,title:m.title,description:m.description,kind:m.kind,url:m.url,content:m.content,fileName:m.fileName});}
+  }
+  this.persist();
+ }
+ async saveStudyBlock(input:StudyBlockInput){
+  if(this.role!=='private-teacher')throw new Error('Esta opción pertenece al profesor particular.');
+  const scope=await this.getSnapshot(),seen=new Set<string>(),valid=(v:string)=>/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)&&isDay(v.slice(0,10));
+  if(!valid(input.start)||!valid(input.end)||new Date(input.end)<=new Date(input.start)||new Date(input.end).getTime()-new Date(input.start).getTime()>4*3600000||!input.students.length||input.students.length>25)throw new Error('Revisa el horario y los alumnos.');
+  for(const item of input.students){const st=scope.students.find(x=>x.id===item.studentId);if(!st?.subjects.includes(item.subject)||seen.has(st.id))throw new Error('Alumno o materia no válido.');seen.add(st.id);}
+  const newLessons:Lesson[]=[];
+  for(let i=0;i<(input.recurring?8:1);i++)for(const st of input.students){
+   const start=shiftDay(input.start.slice(0,10),i*7)+input.start.slice(10),end=shiftDay(input.end.slice(0,10),i*7)+input.end.slice(10);
+   if(lessons.some(l=>l.studentId===st.studentId&&l.attendance!=='cancelada'&&l.start<end&&l.end>start))throw new Error('Uno de los alumnos ya tiene clase en ese horario.');
+   newLessons.push({id:'l'+uid++,...st,start,end,recurring:input.recurring});
+  }
+  lessons.push(...newLessons);this.persist();
+ }
  async openSubmission(submission:Submission){const file=await readLocalFile(`submission:${submission.assignmentId}:${submission.studentId}`);return file?URL.createObjectURL(file):null;}
  async openMaterial(material:Material){if(material.kind==='file'){const file=this.uploads.get(material.id)||await readLocalFile(`material:${material.id}`);return file?URL.createObjectURL(file):null;}return material.kind==='link'?safeExternalUrl(material.url||''):null;}
 }

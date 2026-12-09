@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const ROOT_URL='https://juanjogamero.github.io/unespacio-aula-frontend/';
-const RELEASE='0.9.0';
+const RELEASE='0.10.0';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const retry=async (fn,attempts=24)=>{
  let last;for(let n=0;n<attempts;n++){try{const val=await fn();if(val)return val;}catch(e){last=e;}await sleep(4500);}throw last||new Error('La versión publicada no está disponible');};
@@ -49,7 +49,7 @@ try{
  const picture=async(name)=>{
   const overflow=await js('document.documentElement.scrollWidth-window.innerWidth');
   if(overflow>3)throw new Error('Desbordamiento horizontal en '+name+': '+overflow+'px');
-  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('refined.css?v=0.9.0'))");
+  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('refined.css?v=0.10.0'))");
   if(!cssLoaded)throw new Error('La vista '+name+' no ha cargado CSS 0.7');
   const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
   mkdirSync('qa/screenshots',{recursive:true});
@@ -101,6 +101,54 @@ try{
  const created=await js("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')).lessons.filter(l=>l.subject==='Sesión de prueba semanal').map(l=>l.start)");
  if(created.length!==8)throw new Error('La agenda no ha conservado ocho sesiones recurrentes');
  console.log('Prueba funcional correcta: ocho sesiones semanales guardadas y recuperables.');
+
+ // Nueva propuesta comercial: vista del profesor particular, bloque, resumen y familia.
+ const loginAs=async role=>{
+  await js("sessionStorage.removeItem('unespacio.dev.session.v1');location.hash='';location.reload();true");
+  await wait("Boolean(document.querySelector('form[data-form=\"development-login\"]'))");
+  await js("document.querySelector('#workspace-account').value="+JSON.stringify(role)+";document.querySelector('form[data-form=\"development-login\"]').requestSubmit();true");
+ };
+ await loginAs('private-teacher');
+ await wait("Boolean(document.querySelector('.ua10-afternoon'))");
+ await picture('mi-tarde-1440');
+ await viewport(390,844);await sleep(350);await picture('mi-tarde-390');
+ await viewport(1440,980);
+ await js("location.hash='#/familias';true");
+ await wait("Boolean(document.querySelector('.ua10-reports'))");
+ await js("document.querySelector('[data-action=\"new-report\"][data-id=\"lucia\"]').click();true");
+ await wait("Boolean(document.querySelector('form[data-form=\"publish-report\"]'))");
+ await js("(()=>{const form=document.querySelector('form[data-form=\"publish-report\"]');form.querySelector('[name=\"text\"]').value='Resumen de prueba: ejercicios de matemáticas';form.querySelector('[name=\"approved\"]').checked=true;form.requestSubmit();return true})()");
+ await wait("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}').reports?.some(r=>r.text==='Resumen de prueba: ejercicios de matemáticas')");
+ await picture('familias-docente-1440');
+ await js("location.hash='#/mensualidades';true");
+ await wait("Boolean(document.querySelector('.ua10-fees'))");
+ await js("document.querySelector('[data-action=\"edit-fee\"][data-id=\"marcos\"]').click();true");
+ await wait("Boolean(document.querySelector('form[data-form=\"fee\"]'))");
+ await js("(()=>{const form=document.querySelector('form[data-form=\"fee\"]');form.querySelector('[name=\"amount\"]').value='55';form.querySelector('[name=\"paid\"]').checked=true;form.requestSubmit();return true})()");
+ await wait("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}').fees?.some(f=>f.studentId==='marcos'&&f.paid&&f.amountCents===5500)");
+ await picture('mensualidades-1440');
+ await js("location.hash='#/biblioteca';true");
+ await wait("Boolean(document.querySelector('.ua10-bank'))");
+ await js("document.querySelector('[data-action=\"share-resource\"][data-id=\"assignment:a3\"]').click();true");
+ await wait("Boolean(document.querySelector('form[data-form=\"share-resource\"]'))");
+ await js("(()=>{const f=document.querySelector('form[data-form=\"share-resource\"]');f.querySelector('[name=\"subject\"]').value='Matemáticas';f.querySelector('[name=\"targets\"][value=\"marcos\"]').checked=true;f.querySelector('[name=\"reviewed\"]').checked=true;f.requestSubmit();return true})()");
+ await wait("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}').assignments?.some(a=>a.studentId==='marcos'&&a.title==='Resolver ejercicios 4 y 5')");
+ await picture('banco-ejercicios-1440');
+ await js("location.hash='#/tarde?dia=2028-04-14';true");
+ await wait("Boolean(document.querySelector('[data-action=\"study-block\"]'))");
+ await js("document.querySelector('[data-action=\"study-block\"]').click();true");
+ await wait("Boolean(document.querySelector('form[data-form=\"study-block\"]'))");
+ await js("(()=>{const f=document.querySelector('form[data-form=\"study-block\"]');f.querySelector('[name=\"students\"][value=\"lucia\"]').checked=true;f.querySelector('[name=\"students\"][value=\"marcos\"]').checked=true;f.querySelector('[name=\"subject-lucia\"]').value='Inglés';f.requestSubmit();return true})()");
+ await wait("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')||'{}').lessons?.filter(l=>l.start==='2028-04-14T16:00').length===2");
+ await wait("Boolean(document.querySelector('.ua10-afternoon'))");
+ await picture('refuerzo-mixto-1440');
+ await loginAs('family');
+ await wait("Boolean(document.querySelector('.ua10-family-home'))");
+ await wait("document.body.innerText.includes('Resumen de prueba: ejercicios de matemáticas')");
+ await wait("!document.body.innerText.includes('Mensualidades')&&!document.body.innerText.includes('Marcos Fernández')");
+ await viewport(390,844);await sleep(350);await picture('familia-390');
+ await viewport(1440,980);await sleep(350);await picture('familia-1440');
+ console.log('Flujos comerciales verificados: tarde, resumen familiar, mensualidad, banco y bloque mixto.');
  console.log('Verificación del despliegue completa.');
 }finally{
  if(ws&&ws.readyState===WebSocket.OPEN)ws.close();

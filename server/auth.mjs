@@ -66,7 +66,7 @@ export async function requireUser(req){
  const query='SELECT u.id AS account_id,u.name,u.email,m.workspace_id,m.role,m.student_id,w.name AS workspace_name,w.kind AS workspace_kind,s.csrf_hash FROM sessions s JOIN users u ON u.id=s.user_id JOIN memberships m ON m.user_id=u.id JOIN workspaces w ON w.id=m.workspace_id WHERE s.token_hash=$1 AND s.expires_at>now()';
  const row=(await db().query(query,[digest(value)])).rows[0];
  ensure(row,'Tu sesión ha caducado.',401);
- return {...row,userId:row.role==='student'?row.student_id:row.account_id};
+ return {...row,userId:['student','family'].includes(row.role)?row.student_id:row.account_id};
 }
 export function requireCsrf(req,user){
  ensure(safeEqual(digest(String(req.headers['x-csrf-token']||'')),user.csrf_hash),'Formulario no autorizado.',403);
@@ -78,10 +78,10 @@ export async function signOut(req,res){
  return {ok:true};
 }
 export async function issueInvitation(actor,input){
- ensure(actor.role==='academy-admin'||actor.role==='private-teacher'&&input.role==='student','Solo responsables del espacio pueden invitar.',403);
- ensure(['academy-teacher','student'].includes(input.role),'Rol de invitación incorrecto.');
+ ensure(actor.role==='academy-admin'||actor.role==='private-teacher'&&['student','family'].includes(input.role),'Solo responsables del espacio pueden invitar.',403);
+ ensure(['academy-teacher','student','family'].includes(input.role),'Rol de invitación incorrecto.');
  let studentId=null;
- if(input.role==='student'){
+ if(['student','family'].includes(input.role)){
   ensure(isUUID(input.studentId),'Selecciona una ficha de alumno.');
   const row=(await db().query("SELECT id FROM records WHERE id=$1 AND workspace_id=$2 AND kind='student'",[input.studentId,actor.workspace_id])).rows[0];
   ensure(row,'Alumno inexistente en esta academia.',404);studentId=row.id;

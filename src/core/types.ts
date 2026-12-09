@@ -1,4 +1,4 @@
-export type Role = 'academy-teacher' | 'academy-admin' | 'private-teacher' | 'student';
+export type Role = 'academy-teacher' | 'academy-admin' | 'private-teacher' | 'student' | 'family';
 export type Group = { id:string; workspaceId:string; name:string; subject:string; level:string; teacherId:string; studentIds:string[]; color:'blue'|'teal'|'violet'|'rose'; description:string };
 export type Student = { id:string; workspaceId:string; name:string; level:string; initials:string; subjects:string[]; email?:string };
 export type Topic = { id:string; groupId:string; title:string; description:string; order:number };
@@ -8,7 +8,13 @@ export type Submission = { id:string; assignmentId:string; studentId:string; tex
 export type Lesson = { id:string; groupId?:string; studentId?:string; subject:string; start:string; end:string; summary?:string; nextStep?:string; preparation?:string; recurring?:boolean; attendance?:'realizada'|'ausencia'|'cancelada'; attendedStudentIds?:string[] };
 export type Notice = { id:string; groupId?:string; title:string; body:string; date:string };
 export type Session = { userId:string; name:string; role:Role; workspaceId:string; workspaceName:string; initials:string };
-export type Snapshot = { session:Session; groups:Group[]; students:Student[]; topics:Topic[]; materials:Material[]; assignments:Assignment[]; submissions:Submission[]; lessons:Lesson[]; notices:Notice[];teachers?:{id:string;name:string}[] };
+export type WeeklyReport={id:string;studentId:string;week:string;text:string;authorId:string;publishedAt:string};
+export type Fee={id:string;studentId:string;month:string;amountCents:number;paid:boolean};
+export type ReportInput={studentId:string;week:string;text:string};
+export type FeeInput={studentId:string;month:string;amountCents:number;paid:boolean};
+export type ShareInput={sourceId:string;kind:'assignment'|'material';targetIds:string[];subject:string;dueDate?:string};
+export type StudyBlockInput={students:{studentId:string;subject:string}[];start:string;end:string;recurring:boolean};
+export type Snapshot = { session:Session; groups:Group[]; students:Student[]; topics:Topic[]; materials:Material[]; assignments:Assignment[]; submissions:Submission[]; lessons:Lesson[]; notices:Notice[];teachers?:{id:string;name:string}[];reports?:WeeklyReport[];fees?:Fee[] };
 export type StudentInput = {name:string;level:string;subjects:string[]};
 export type GroupInput = {name:string;subject:string;level:string;teacherId:string;studentIds:string[];color:Group['color'];description:string};
 export type TopicInput = Pick<Topic,'groupId'|'title'|'description'>;
@@ -36,7 +42,11 @@ export interface Gateway {
  finishLesson(input:FinishLessonInput):Promise<void>;
  publishNotice(input:NoticeInput):Promise<void>;
  updateStudent(id:string,input:StudentInput):Promise<void>;
- createInvite?(role:'academy-teacher'|'student',studentId?:string):Promise<{url:string}>;
+ publishReport(input:ReportInput):Promise<void>;
+ setFee(input:FeeInput):Promise<void>;
+ shareResource(input:ShareInput):Promise<void>;
+ saveStudyBlock(input:StudyBlockInput):Promise<void>;
+ createInvite?(role:'academy-teacher'|'student'|'family',studentId?:string):Promise<{url:string}>;
  openMaterial?(material:Material):Promise<string|null>;
  openSubmission?(submission:Submission):Promise<string|null>;
 }

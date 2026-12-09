@@ -114,6 +114,10 @@ export function createApp(){
     return reply(res,200,{...view(user,state,csrf),teachers});
    }
    if(method==='POST'&&p==='/admin/invites')return reply(res,201,await issueInvitation(user,await readBody(req)));
+   if(method==='POST'&&p==='/reports')return reply(res,201,await mutate(user,'report-publish',await readBody(req)));
+   if(method==='POST'&&p==='/fees')return reply(res,200,await mutate(user,'fee-set',await readBody(req)));
+   if(method==='POST'&&p==='/resources/share')return reply(res,201,await mutate(user,'resource-share',await readBody(req)));
+   if(method==='POST'&&p==='/study-blocks')return reply(res,201,await mutate(user,'study-block',await readBody(req)));
    if(method==='POST'&&p==='/students')return reply(res,201,await mutate(user,'student-create',await readBody(req)));
    if(method==='POST'&&p==='/groups')return reply(res,201,await mutate(user,'group-create',await readBody(req)));
    if(method==='POST'&&p==='/topics')return reply(res,201,await mutate(user,'topic-create',await readBody(req)));

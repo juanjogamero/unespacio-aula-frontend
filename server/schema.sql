@@ -62,4 +62,11 @@ CREATE TABLE IF NOT EXISTS invites (
  created_by uuid NOT NULL REFERENCES users(id)
 );
 CREATE INDEX IF NOT EXISTS invites_expiry ON invites(expires_at);
+-- Migración 0.10: familias de solo lectura y registros comerciales mínimos.
+ALTER TABLE memberships DROP CONSTRAINT IF EXISTS memberships_role_check;
+ALTER TABLE memberships ADD CONSTRAINT memberships_role_check CHECK(role IN ('academy-admin','academy-teacher','private-teacher','student','family'));
+ALTER TABLE invites DROP CONSTRAINT IF EXISTS invites_role_check;
+ALTER TABLE invites ADD CONSTRAINT invites_role_check CHECK(role IN ('academy-teacher','student','family'));
+ALTER TABLE records DROP CONSTRAINT IF EXISTS records_kind_check;
+ALTER TABLE records ADD CONSTRAINT records_kind_check CHECK(kind IN ('student','group','topic','material','assignment','submission','lesson','notice','report','fee'));
 COMMIT;

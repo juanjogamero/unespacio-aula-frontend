@@ -2,9 +2,11 @@
 
 Aplicación web educativa para **profesores particulares** y **pequeñas academias**. Código frontend modular en TypeScript, sin frameworks ni dependencias de ejecución. Esta es la implementación en curso del producto, no un HTML monolítico.
 
-## Estado del proyecto (0.9.0)
+## Estado del proyecto (0.10.0)
 
 **Implementado en la demostración:** interfaz modular con calendario mensual y semanal interactivo, dashboard docente reorganizado, clases con identidad visual por materia y espacio de temas navegable, navegación a pantalla completa, preferencias de densidad y movimiento; navegación y pantallas por perfil; pantalla de inicio de sesión; dashboard docente; clases y temas; materiales (texto, enlace, archivo); actividades; entregas y correcciones; agenda; ficha individual de alumno; creación básica de alumnos y grupos; formularios y diseño adaptable.
+
+**Añadido en 0.10.0:** Mi tarde con bloques simultáneos de refuerzo y materias diferentes, asistencia y preparación por alumno; banco de tareas, archivos y enlaces reutilizables con selección múltiple; portal familiar de solo lectura ligado a un alumno; borradores semanales calculados a partir de sesiones y entregas con publicación revisada; avisos calculados al abrir la aplicación; registro manual de mensualidades con mensajes copiables. En academia se mantienen grupos, permisos y profesores asignados. Las familias no reciben notas internas de clase ni datos de otros alumnos. No hay envío automático por correo o WhatsApp, pagos, facturación ni IA. El correo único por cuenta y un alumno por cuenta familiar son límites de esta iteración.
 
 **Añadido en 0.9.0:** cierre de clase en un formulario (asistencia, qué se ha trabajado, objetivo siguiente y deberes opcionales); preparación automática de la próxima clase; reutilizar tareas; editar fichas y grupos; avisos a grupos; simulación de clases con fechas próximas y acceso a invitaciones solo desde el servidor privado.
 
@@ -14,7 +16,7 @@ Aplicación web educativa para **profesores particulares** y **pequeñas academi
 
 ## Sitios
 
-- [Entorno de desarrollo](https://juanjogamero.github.io/unespacio-aula-frontend/): abre la pantalla de acceso y permite entrar con cuatro **cuentas de desarrollo**, identificadas como acceso técnico temporal. No solicita contraseñas de prueba.
+- [Entorno de desarrollo](https://juanjogamero.github.io/unespacio-aula-frontend/): abre la pantalla de acceso y permite entrar con cinco **cuentas de desarrollo**, identificadas como acceso técnico temporal. No solicita contraseñas de prueba.
 - [Repositorio](https://github.com/juanjogamero/unespacio-aula-frontend): fuente y GitHub Actions.
 
 La experiencia es única, con roles diferentes:
@@ -23,6 +25,7 @@ La experiencia es única, con roles diferentes:
 - **Profesor de academia:** dashboard, Mis clases, temas, materiales, tareas, entregas, sesiones, asistencia y avisos.
 - **Administrador de academia:** grupos, alumnos, cambios de matrículas, responsables de grupo e invitaciones (reales solo en servidor privado).
 - **Alumno:** Mi aprendizaje, tareas, respuestas y calificaciones.
+- **Familia:** resumen publicado, asistencia, próximas clases y tareas pendientes de un alumno autorizado.
 
 Los datos ficticios del entorno de desarrollo se guardan **solo en el navegador** (metadatos en `localStorage`, sesión de desarrollo en `sessionStorage`, archivos en IndexedDB), separados de cualquier cuenta real. Esto permite probar la continuidad entre sesiones y los perfiles en el mismo navegador, pero **no habilita seguridad, colaboración entre dispositivos, copias de seguridad ni almacenamiento privado**.
 
