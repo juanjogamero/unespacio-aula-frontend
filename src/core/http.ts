@@ -1,4 +1,4 @@
-import type { Gateway,Snapshot,TopicInput,StudentInput,GroupInput,Topic,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,Material } from './types.js';
+import type { Gateway,Snapshot,TopicInput,StudentInput,GroupInput,Topic,MaterialInput,AssignmentInput,SubmissionInput,GradeInput,LessonInput,Material,FinishLessonInput,NoticeInput } from './types.js';
 import {safeExternalUrl,validateUpload,clampScore} from './security.js';
 export class HttpError extends Error {constructor(public readonly status:number,message:string){super(message);this.name='HttpError';}}
 const PREFIX='/api/v1';
@@ -45,6 +45,9 @@ export class HttpGateway implements Gateway {
  async grade(input:GradeInput){await request(`/submissions/${encodeURIComponent(input.submissionId)}/grade`,'PATCH',{score:clampScore(input.score),feedback:input.feedback});}
  async saveLesson(input:LessonInput){await request('/lessons','POST',input);}
  async updateLesson(id:string,input:LessonInput){await request(`/lessons/${encodeURIComponent(id)}`,'PATCH',input);}
+ async updateStudent(id:string,input:StudentInput){await request(`/students/${encodeURIComponent(id)}`,'PATCH',input);}
+ async publishNotice(input:NoticeInput){await request('/notices','POST',input);}
+ async finishLesson(input:FinishLessonInput){await request(`/lessons/${encodeURIComponent(input.lessonId)}/finish`,'POST',input);}
  async openSubmission(submission:{id:string}){const result=await request<{url:string}>(`/submissions/${encodeURIComponent(submission.id)}/access`);const url=safeExternalUrl(result.url);return url&&url.startsWith('https://')?url:null;}
  async openMaterial(material:Material){const result=await request<{url:string}>(`/materials/${encodeURIComponent(material.id)}/access`);const url=safeExternalUrl(result.url);return url&&url.startsWith('https://')?url:null;}
 }
