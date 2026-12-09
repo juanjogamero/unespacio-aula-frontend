@@ -6,6 +6,11 @@ const str=(v,max=2000)=>typeof v==='string'?v.trim().slice(0,max):'';
 const own=(u,record)=>ensure(record,'Registro inexistente o no autorizado.',404);
 const validDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
 const validDateTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d\d:\d\d/.test(x)&&Number.isFinite(Date.parse(x));
+function nextWeeklyLocal(value,days){
+ const date=new Date(value.slice(0,10)+'T12:00:00Z');
+ date.setUTCDate(date.getUTCDate()+days);
+ return date.toISOString().slice(0,10)+value.slice(10,16);
+}
 const getRows=async(c,u)=>(await c.query('SELECT id,kind,payload FROM records WHERE workspace_id=$1 ORDER BY created_at,id',[u.workspace_id])).rows;
 const unpack=rows=>Object.fromEntries(['student','group','topic','material','assignment','submission','lesson','notice'].map(k=>[k+'s',rows.filter(r=>r.kind===k).map(r=>({id:r.id,...r.payload}))]));
 export async function allRecords(u,c=db()){return unpack(await getRows(c,u))}
@@ -108,9 +113,7 @@ export async function mutate(u,op,input,id=null,file=null){
    }
    const total=input.recurring?8:1;let first=null;
    for(let i=0;i<total;i++){
-    const start=new Date(input.start),end=new Date(input.end);
-    start.setDate(start.getDate()+i*7);end.setDate(end.getDate()+i*7);
-    const l=await insert(c,u,'lesson',{...payload,start:start.toISOString().slice(0,16),end:end.toISOString().slice(0,16)});
+    const l=await insert(c,u,'lesson',{...payload,start:nextWeeklyLocal(input.start,i*7),end:nextWeeklyLocal(input.end,i*7)});
     if(!first)first=l;
    }
    return first;
