@@ -89,7 +89,7 @@ export class DevelopmentGateway implements Gateway {
   const allowedStudents=students.filter(s=>isStudent?s.id==='lucia':isPrivate?s.workspaceId===PRIVATE:s.workspaceId===ACADEMY);
   const studentIds=new Set(allowedStudents.map(s=>s.id));const groupIds=new Set(allowedGroups.map(g=>g.id));
   const relevant=(x:{groupId?:string;studentId?:string})=>(x.groupId!==undefined&&groupIds.has(x.groupId))||(x.studentId!==undefined&&studentIds.has(x.studentId));
-  return structuredClone({session,groups:allowedGroups,students:allowedStudents,topics:topics.filter(t=>groupIds.has(t.groupId)),materials:materials.filter(relevant),assignments:assignments.filter(relevant),submissions:submissions.filter(s=>assignments.filter(relevant).some(a=>a.id===s.assignmentId)&&(!isStudent||s.studentId==='lucia')),lessons:lessons.filter(relevant),notices:notices.filter(n=>n.groupId&&groupIds.has(n.groupId))});
+  return structuredClone({session,teachers:[{id:'nora',name:'Nora Reyes'}],groups:allowedGroups,students:allowedStudents,topics:topics.filter(t=>groupIds.has(t.groupId)),materials:materials.filter(relevant),assignments:assignments.filter(relevant),submissions:submissions.filter(s=>assignments.filter(relevant).some(a=>a.id===s.assignmentId)&&(!isStudent||s.studentId==='lucia')),lessons:lessons.filter(relevant),notices:notices.filter(n=>n.groupId&&groupIds.has(n.groupId))});
  }
  async createStudent(input:StudentInput){
   if(this.role!=='academy-admin'&&this.role!=='private-teacher')throw new Error('No tienes permiso para crear alumnos.');
