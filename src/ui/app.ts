@@ -36,7 +36,7 @@ function navItems(s:Snapshot){const role=s.session.role;
  return [{label:'Inicio',url:'/inicio',ico:'home'},{label:'Mis clases',url:'/clases',ico:'school'},...daily,...tools];
 }
 function roleLabel(role:Role){return ({'academy-admin':'Administración','academy-teacher':'Docente de academia','private-teacher':'Profesor particular',student:'Alumno',family:'Familiar'})[role];}
-function brand(){return '<span class="ua-brand-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 32 32" fill="none"><path d="M5 6.5c4.5-1.6 8.3-.6 11 2.4 2.7-3 6.5-4 11-2.4v19c-4.5-1.6-8.3-.6-11 2.4-2.7-3-6.5-4-11-2.4z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="#dbe5ff"/><path d="M16 9v18" stroke="currentColor" stroke-width="2.2"/><path d="M8 11l5 2v3l-5-2z" fill="#8a73c8"/><path d="M19 11l5-2v3l-5 2z" fill="#5bb7b5"/><path d="M19 17l5-2v3l-5 2z" fill="#e69ab9"/></svg></span><span class="brand-name ua-brand-word">unespacio <small>AULA</small></span>';}
+function brand(){return '<span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name ua-brand-word">unespacio <small>AULA</small></span>';}
 function nav(s:Snapshot){
  const items=navItems(s),role=s.session.role;
  const active=(url:string)=>currentRoute===url||currentRoute.startsWith(url+'/');
@@ -60,7 +60,7 @@ function header(s:Snapshot){
  return '<header class="topbar"><div class="ua-top-title"><button class="mobile-menu btn btn-icon" type="button" data-action="mobile-nav" aria-controls="primary-sidebar" aria-expanded="false" aria-label="Abrir menú">'+icon('menu')+'</button><span class="ua-top-workspace">'+h(s.session.workspaceName)+'</span><span class="ua-top-separator">/</span><strong>'+h(label)+'</strong></div>'+
  (canSearch?'<div class="search-holder"><label class="sr-only" for="global-search">Buscar en Unespacio Aula</label>'+icon('search',18)+'<input id="global-search" autocomplete="off" type="search" placeholder="Buscar…" value="'+h(searchValue)+'"/><div id="search-results" class="search-results" hidden></div>':'')+
  '<div class="top-controls"><span class="top-date">'+h(date)+'</span><button class="top-icon" type="button" data-action="toggle-notices" aria-label="Ver avisos" aria-expanded="'+(menu==='notices')+'" title="Avisos">'+icon('bell')+(s.notices.length?'<i class="ua-notice-dot" aria-hidden="true"></i>':'')+'</button><button class="profile-trigger" type="button" data-action="toggle-profile" aria-expanded="'+(menu==='profile')+'" aria-label="Opciones de cuenta"><span class="avatar small">'+h(s.session.initials)+'</span>'+icon('down',14)+'</button></div>'+
- (menu==='profile'?'<div class="top-dropdown profile-dropdown" role="dialog" aria-label="Opciones de cuenta"><div class="dropdown-user"><span class="avatar">'+h(s.session.initials)+'</span><div><strong>'+h(s.session.name)+'</strong><small>'+h(roleLabel(s.session.role))+'</small></div></div><a href="#/perfil">'+icon('user',17)+' Mi perfil</a><a href="#/configuracion">'+icon('settings',17)+' Configuración</a><button class="dropdown-signout" type="button" data-action="sign-out">'+icon('logout',17)+' Cerrar sesión</button><div class="dropdown-build">Versión 0.11.2</div></div>':'')+
+ (menu==='profile'?'<div class="top-dropdown profile-dropdown" role="dialog" aria-label="Opciones de cuenta"><div class="dropdown-user"><span class="avatar">'+h(s.session.initials)+'</span><div><strong>'+h(s.session.name)+'</strong><small>'+h(roleLabel(s.session.role))+'</small></div></div><a href="#/perfil">'+icon('user',17)+' Mi perfil</a><a href="#/configuracion">'+icon('settings',17)+' Configuración</a><button class="dropdown-signout" type="button" data-action="sign-out">'+icon('logout',17)+' Cerrar sesión</button><div class="dropdown-build">Versión 0.11.3</div></div>':'')+
  (menu==='notices'?'<div class="top-dropdown notice-dropdown" role="dialog" aria-label="Avisos recientes"><div class="surface-header"><h3>Avisos recientes</h3><button class="btn btn-icon" data-action="close-menu" aria-label="Cerrar avisos">'+icon('x',17)+'</button></div>'+(s.notices.length?s.notices.slice(0,5).map(n=>'<div class="notice-compact"><strong>'+h(n.title)+'</strong><p>'+h(n.body)+'</p><small>'+h(eDate(n.date))+'</small></div>').join(''):'<p class="muted">No hay avisos nuevos.</p>')+'</div>':'')+'</header>';
 }
 function formField(name:string,title:string,type='text',value='',extra=''){return `<label class="field"><span>${h(title)}</span><input name="${h(name)}" type="${type}" value="${h(value)}" ${extra}/></label>`;}
@@ -293,15 +293,40 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const shell=documen
 function authScreen(message=''){
  const error=authError||message;
  const choices:[Role,string,string][]=[
-  ['private-teacher','Daniel Ruiz','Profesor particular'],
   ['academy-teacher','Nora Reyes','Profesora de academia'],
+  ['private-teacher','Daniel Ruiz','Profesor particular'],
   ['academy-admin','Ana Cortés','Administradora del centro'],
   ['student','Lucía Martín','Alumna'],
   ['family','Carmen Martín','Familiar de Lucía']
  ];
- const form=isDevelopment?'<form class="login-form" data-form="development-login"><label for="workspace-account">Perfil de prueba<select id="workspace-account" name="role" required>'+choices.map(([id,name,role])=>'<option value="'+h(id)+'">'+h(role)+' · '+h(name)+'</option>').join('')+'</select></label><button class="login-submit" type="submit">Entrar en el espacio '+icon('arrow',18)+'</button></form><div class="ua-login-note">'+icon('info',18)+'<span><strong>Entorno de pruebas</strong><small>Datos ficticios, guardados en este navegador. No introduzcas datos reales.</small></span></div>':
- '<form class="login-form" data-form="sign-in" autocomplete="on"><label for="signin-email">Correo electrónico<input id="signin-email" type="email" name="email" placeholder="nombre@ejemplo.es" autocomplete="username" required maxlength="254"></label><label for="signin-password">Contraseña<span class="ua-password-field"><input id="signin-password" type="password" name="password" placeholder="Tu contraseña" autocomplete="current-password" required maxlength="128"><button type="button" data-action="toggle-password" aria-pressed="false">Mostrar</button></span></label><button class="login-submit" type="submit">Iniciar sesión '+icon('arrow',18)+'</button></form><p class="ua-access-help">¿Necesitas acceso? Contacta con el responsable de tu espacio educativo.</p>';
- appRoot.innerHTML='<div class="login-shell ua-login-shell"><section class="login-aside ua-login-story" aria-label="Unespacio Aula"><div class="login-brand">'+brand()+'</div><div class="ua-login-story-main"><span class="ua-login-kicker">PARA DOCENTES Y PEQUEÑAS ACADEMIAS</span><h1>Tú enseñas.<br>Unespacio organiza.</h1><p>El lugar donde tus clases, alumnos y familias están siempre al día.</p><div class="ua-login-features"><div>'+icon('calendar',22)+'<span><strong>Organiza cada jornada</strong><small>Planifica y registra lo trabajado sin duplicar esfuerzo.</small></span></div><div>'+icon('book',22)+'<span><strong>Continúa donde lo dejaste</strong><small>Materiales, ejercicios y seguimiento en el mismo sitio.</small></span></div><div>'+icon('users',22)+'<span><strong>Conecta con las familias</strong><small>Resúmenes y avisos para compartir la evolución.</small></span></div></div></div><div class="ua-login-brand-foot">UNESPACIO AULA <span>·</span> Un espacio para enseñar</div></section><main class="login-main"><div class="login-panel ua-access-panel"><div class="ua-mobile-brand">'+brand()+'</div><span class="ua-login-access-label">TU ESPACIO EDUCATIVO</span><h2>'+ (isDevelopment?'Explora Unespacio Aula':'Bienvenido a Aula')+'</h2><p class="login-intro">'+(isDevelopment?'Selecciona un perfil para probar la aplicación.':'Inicia sesión con tu cuenta para continuar.')+'</p>'+form+(error?'<div class="login-error" role="alert">'+icon('info',16)+h(error)+'</div>':'')+'<div class="login-footnote">Unespacio Aula · '+new Date().getFullYear()+'</div></div></main></div>';
+ appRoot.innerHTML=`<div class="login-shell ua-login-shell ua-original-login">
+  <section class="login-aside" aria-label="Bienvenida a Unespacio Aula">
+   <div class="login-brand">${brand()}</div>
+   <div class="login-aside-copy"><span class="login-kicker">EL ESPACIO DE TRABAJO PARA ENSEÑAR</span><h1>Cada clase,<br>en su lugar<span>.</span></h1><p>Alumnos, grupos, sesiones, materiales y tareas. Todo conectado para que puedas centrarte en enseñar.</p></div>
+   <div class="login-feature-list" aria-label="Qué puedes hacer en Unespacio Aula">
+    <div><span>01</span><strong>Prepara la siguiente sesión</strong><small>Sin perder de vista la anterior.</small></div>
+    <div><span>02</span><strong>Comparte materiales y tareas</strong><small>Desde el alumno o desde su grupo.</small></div>
+    <div><span>03</span><strong>Continúa donde lo dejaste</strong><small>Una agenda, un espacio, menos pasos.</small></div>
+   </div>
+   <div class="login-aside-foot">UNESPACIO AULA <span aria-hidden="true">·</span> UN ESPACIO PARA ENSEÑAR</div>
+  </section>
+  <main class="login-main"><div class="login-panel ua-access-panel"><div class="login-top-label"><span class="login-badge">ACCESO A TU ESPACIO</span><span class="login-flourish" aria-hidden="true">✳</span></div>
+    <h2>Bienvenido de nuevo.</h2><p class="login-intro">Retoma tus clases justo donde las dejaste.</p>
+    ${isDevelopment?`<form class="login-form" data-form="development-login">
+       <label for="workspace-account">Perfil de prueba
+        <select id="workspace-account" name="role" required>${choices.map(([id,name,role])=>`<option value="${h(id)}">${h(name)} · ${h(role)}</option>`).join('')}</select>
+       </label>
+       <button class="login-submit" type="submit">Acceder al espacio ${icon('right',18)}</button>
+      </form><p class="environment-explanation">Entorno de pruebas: utiliza únicamente datos ficticios. Los cambios se guardan en este navegador.</p>`:
+      `<form class="login-form" data-form="sign-in" autocomplete="on">
+       <label for="signin-email">Correo electrónico<input id="signin-email" type="email" name="email" placeholder="nombre@tuacademia.es" autocomplete="username" required maxlength="254"></label>
+       <label for="signin-password">Contraseña<span class="ua-password-field"><input id="signin-password" type="password" name="password" placeholder="Introduce tu contraseña" autocomplete="current-password" required maxlength="128"><button type="button" data-action="toggle-password" aria-pressed="false">Mostrar</button></span></label>
+       <button class="login-submit" type="submit">Acceder al espacio ${icon('right',18)}</button>
+      </form><p class="environment-explanation">¿Necesitas acceso? Contacta con el responsable de tu espacio educativo.</p>`}
+    ${error?`<div class="login-error" role="alert">${icon('info',16)}${h(error)}</div>`:''}
+    <div class="login-footnote">UNESPACIO AULA <span>·</span> DOCENCIA SIN COMPLICACIONES</div>
+   </div></main>
+  </div>`;
 }
 function invitationScreen(error=''){
  const code=new URLSearchParams(location.search).get('code')||'';

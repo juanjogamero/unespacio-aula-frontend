@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const ROOT_URL='https://juanjogamero.github.io/unespacio-aula-frontend/';
-const RELEASE='0.11.2';
+const RELEASE='0.11.3';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const retry=async (fn,attempts=24)=>{
  let last;for(let n=0;n<attempts;n++){try{const val=await fn();if(val)return val;}catch(e){last=e;}await sleep(4500);}throw last||new Error('La versión publicada no está disponible');};
@@ -52,7 +52,7 @@ try{
    const details=await js("JSON.stringify(Array.from(document.querySelectorAll('body *')).map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,cls:typeof e.className==='string'?e.className:'svg',id:e.id,right:Math.round(r.right),left:Math.round(r.left),w:Math.round(r.width),scroll:e.scrollWidth,client:e.clientWidth};}).filter(r=>r.right>window.innerWidth+3&&r.w>0).sort((a,b)=>b.right-a.right).slice(0,12))");
    throw new Error('Desbordamiento horizontal en '+name+': '+overflow+'px. Elementos: '+details);
   }
-  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('product.css?v=0.11.2'))");
+  const cssLoaded=await js("Array.from(document.styleSheets).some(s=>String(s.href||'').includes('product.css?v=0.11.3'))");
   if(!cssLoaded)throw new Error('La vista '+name+' no ha cargado CSS 0.7');
   const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,fromSurface:true});
   mkdirSync('qa/screenshots',{recursive:true});
@@ -68,6 +68,7 @@ try{
  await js("document.querySelector('#workspace-account').value='academy-teacher';document.querySelector('form[data-form=\"development-login\"]').requestSubmit();true");
  await wait("Boolean(document.querySelector('.work-home'))");
  await sleep(550);
+ await wait("Boolean(document.querySelector('.sidebar .brand-symbol i:nth-child(3)'))");
  await picture('docente-1440');
  await js("location.hash='#/clases/g1?tema=t2';true");
  await wait("Boolean(document.querySelector('.work-topic-workspace'))");
@@ -162,6 +163,7 @@ try{
  await wait("Boolean(document.querySelector('.ua10-afternoon'))");
  await js("location.hash='#/alumnos';true");
  await wait("Boolean(document.querySelector('.ua-directory-panel'))");
+ await wait("Boolean(document.querySelector('.ua-original-student'))");
  await picture('alumnos-1440');
  await js("(()=>{const f=document.querySelector('[data-form=\"student-filter\"]');f.querySelector('[name=\"q\"]').value='Lucía';f.requestSubmit();return true})()");
  await wait("document.querySelector('.ua-directory-panel').innerText.includes('Lucía')&&!document.querySelector('.ua-directory-panel').innerText.includes('Marcos')");

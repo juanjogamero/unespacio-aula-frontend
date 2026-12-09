@@ -15,7 +15,7 @@ test('La publicación versiona los recursos en Pages evitando estilos desactuali
  assert.match(pages,/ua-release/);
  assert.match(pages,/\\?v=/);
  const app=read('../src/ui/app.ts');
- assert.match(app,/Versión 0\.11\.2/);
+ assert.match(app,/Versión 0\.11\.3/);
 });
 
 test('El sistema de producto se carga después de las capas antiguas y no usa fuentes de terceros',()=>{
@@ -35,4 +35,14 @@ test('Navegación y errores de formularios están integrados en la aplicación r
 test('La identidad educativa vuelve a usar cuatro acentos de color',()=>{
  const css=read('../dist/assets/css/product.css');
  for(const c of ['--aula-blue:', '--aula-violet:', '--aula-teal:', '--aula-rose:', 'data-matter'])assert.ok(css.includes(c),c);
+});
+
+test('Se recuperan la marca y el acceso originales sin revertir la navegación segura',()=>{
+ const app=read('../src/ui/app.ts'),css=read('../dist/assets/css/product.css'),favicon=read('../public/favicon.svg');
+ assert.match(app,/<span class="brand-symbol" aria-hidden="true"><i><\/i><i><\/i><i><\/i><\/span>/);
+ assert.match(app,/Cada clase,<br>en su lugar/);
+ assert.match(favicon,/#ee92b2/);
+ assert.match(css,/\.ua-product-shell \.sidebar\{background:#142d4c/);
+ assert.match(app,/data-action="toggle-password"/);
+ assert.match(app,/Entorno de pruebas/);
 });
