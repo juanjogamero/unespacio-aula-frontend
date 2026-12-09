@@ -8,7 +8,7 @@ import {calendarChoose,calendarMove,calendarMoveMonth,calendarGoToday,calendarSe
 import {safeExternalUrl} from '../core/security.js';
 import {applyPreferences,togglePreference} from '../core/preferences.js';
 
-type ModalKind='new-student'|'new-group'|'new-topic'|'edit-topic'|'new-material'|'new-student-material'|'new-assignment'|'new-student-assignment'|'new-lesson'|'prepare'|'finish-lesson'|'new-notice'|'edit-student'|'invite-student'|'invite-teacher'|'reuse-assignment'|'grade'|'material';
+type ModalKind='new-student'|'new-group'|'edit-group'|'new-topic'|'edit-topic'|'new-material'|'new-student-material'|'new-assignment'|'new-student-assignment'|'new-lesson'|'prepare'|'finish-lesson'|'new-notice'|'edit-student'|'invite-student'|'invite-teacher'|'reuse-assignment'|'grade'|'material';
 type Modal={kind:ModalKind;id:string};
 const root=document.getElementById('app');
 if(!root)throw new Error('No se ha encontrado el contenedor de la aplicación.');
@@ -43,6 +43,19 @@ function renderModal(s:Snapshot,m:Modal){const suggested=nextClassTime();const g
  case 'edit-student':title='Editar ficha de alumno';form='student-edit';body=`${formField('name','Nombre','text',student?.name||'','required minlength="3" maxlength="120"')}${formField('level','Nivel','text',student?.level||'','required')}${formField('subjects','Materias (separadas por comas)','text',student?.subjects.join(', ')||'','required')}`;submit='Actualizar alumno';break;
  case 'invite-student':case 'invite-teacher':title='Invitar a '+(m.kind==='invite-teacher'?'un profesor':'un alumno');form='invite';body='<p class="muted">Se creará un enlace privado, válido durante 72 horas. La persona podrá activar su cuenta. Confirma la autorización necesaria antes de invitar a menores.</p><p><strong>'+(m.kind==='invite-student'?h(student?.name||'Alumno'):'Profesor de academia')+'</strong></p><p class="muted">En la demostración esta acción no envía invitaciones: requiere el servidor privado.</p>';submit='Generar enlace de invitación';break;
  case 'new-group':title='Nuevo grupo';form='group';body=`<p class="muted">Organiza una clase para compartir temas y tareas con todo el grupo.</p>${formField('name','Nombre del grupo','text','','required placeholder="Matemáticas · 2.º ESO"')}${formField('subject','Asignatura','text','','required')}${formField('level','Nivel','text','','required')}<label class="field"><span>Profesor asignado</span><select name="teacherId" required>${(s.teachers||[{id:"nora",name:"Nora Reyes"}]).map(t=>`<option value="${h(t.id)}">${h(t.name)}</option>`).join("")}</select></label><label class="field"><span>Color de la clase</span><select name="color"><option value="blue">Azul</option><option value="teal">Turquesa</option><option value="violet">Violeta</option><option value="rose">Coral</option></select></label><fieldset class="field"><legend>Alumnos del grupo</legend><div class="group-student-choices">${s.students.map(st=>`<label><input type="checkbox" name="students" value="${h(st.id)}"> ${h(st.name)} · ${h(st.level)}</label>`).join('')}</div></fieldset>${textarea('description','Descripción (opcional)')}`;submit='Crear grupo';break;
+ case 'edit-group':
+  title='Editar grupo';form='group-edit';body=
+  formField('name','Nombre del grupo','text',group?.name||'','required')+
+  formField('subject','Asignatura','text',group?.subject||'','required')+
+  formField('level','Nivel','text',group?.level||'','required')+
+  '<label class="field"><span>Profesor responsable</span><select name="teacherId" required>'+
+  (s.teachers||[{id:'nora',name:'Nora Reyes'}]).map(t=>'<option value="'+h(t.id)+'" '+(t.id===group?.teacherId?'selected':'')+'>'+h(t.name)+'</option>').join('')+
+  '</select></label><label class="field"><span>Color</span><select name="color">'+
+  (['blue','teal','violet','rose'] as const).map(col=>'<option value="'+col+'" '+(col===group?.color?'selected':'')+'>'+({blue:'Azul',teal:'Turquesa',violet:'Violeta',rose:'Coral'}[col])+'</option>').join('')+
+  '</select></label><fieldset class="field"><legend>Alumnos matriculados</legend><div class="group-student-choices">'+
+  s.students.map(st=>'<label><input type="checkbox" name="students" value="'+h(st.id)+'" '+(group?.studentIds.includes(st.id)?'checked':'')+'> '+h(st.name)+'</label>').join('')+'</div></fieldset>'+
+  textarea('description','Descripción',group?.description||'');
+  submit='Guardar grupo';break;
  case 'new-topic':title='Nuevo tema';form='topic';body=`<p class="muted">Organiza los materiales y tareas de ${h(group?.name||'la clase')}.</p>${formField('title','Título del tema','text','', 'required maxlength="100" minlength="2"')}${textarea('description','Descripción (opcional)')}`;submit='Crear tema';break;
  case 'edit-topic':title='Editar tema';form='topic-edit';body=`${formField('title','Título','text',topic?.title||'','required minlength="2" maxlength="100"')}${textarea('description','Descripción',topic?.description||'')}`;submit='Guardar tema';break;
  case 'new-material':case 'new-student-material':title='Añadir material';form='material';body=`<p class="muted">${h(topic?.title||student?.name||'Material educativo')}</p>${formField('title','Título','text','','required maxlength="120"')}<label class="field"><span>Tipo de recurso</span><select name="kind" id="material-kind"><option value="text">Explicación</option><option value="link">Enlace</option><option value="file">Archivo</option></select></label>${textarea('description','Descripción breve')}<div class="material-dynamic"><label class="field"><span>Contenido de la explicación</span><textarea rows="4" name="content"></textarea></label></div>`;submit='Añadir material';break;
@@ -118,7 +131,7 @@ appRoot.addEventListener('click',async e=>{const target=validActionTarget(e.targ
   }catch(err){say(err instanceof Error?err.message:'No se pudo abrir el archivo.');}return;
  }
  if(action==='copy-lesson-summary'&&snapshot){const l=snapshot.lessons.find(x=>x.id===id);if(!l||!l.summary)return say('Esta clase todavía no tiene seguimiento.');const content='Resumen de clase · '+l.subject+'\n'+eDate(l.start)+'\nTrabajado: '+l.summary+(l.nextStep?'\nPara la próxima: '+l.nextStep:'');try{await navigator.clipboard.writeText(content);say('Resumen copiado. Revísalo antes de compartirlo con una familia.')}catch{say('No se pudo copiar. Comprueba los permisos del navegador.')}return;}
- if(['new-group','new-student','edit-student','invite-student','invite-teacher','new-topic','edit-topic','new-material','new-assignment','reuse-assignment','new-student-material','new-student-assignment','new-notice','finish-lesson','grade','prepare','new-lesson'].includes(action)){openModal(action as ModalKind,id);return;}
+ if(['new-group','edit-group','new-student','edit-student','invite-student','invite-teacher','new-topic','edit-topic','new-material','new-assignment','reuse-assignment','new-student-material','new-student-assignment','new-notice','finish-lesson','grade','prepare','new-lesson'].includes(action)){openModal(action as ModalKind,id);return;}
 });
 appRoot.addEventListener('input',e=>{const el=e.target;if(el instanceof HTMLInputElement&&el.id==='global-search'){searchValue=el.value;updateSearch();}});
 appRoot.addEventListener('change',e=>{const el=e.target;if(el instanceof HTMLSelectElement&&el.id==='material-kind'){const dynamic=document.querySelector('.material-dynamic');if(!dynamic)return;dynamic.innerHTML=el.value==='text'?`<label class="field"><span>Contenido de la explicación</span><textarea rows="4" name="content"></textarea></label>`:el.value==='link'?`<label class="field"><span>Enlace</span><input name="url" type="url" placeholder="https://..." required></label>`:`<label class="field"><span>Archivo</span><input name="file" type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp" required><small>PDF, DOCX, TXT o imágenes · Máximo 10 MB.</small></label>`;}});
@@ -151,7 +164,10 @@ appRoot.addEventListener('submit',async e=>{const form=e.target;if(!(form instan
   try{await navigator.clipboard.writeText(result.url);await reload('Enlace privado copiado. Compártelo con la persona indicada.')}catch{window.prompt('Copia este enlace privado para enviarlo a la persona indicada:',result.url);await reload('Invitación creada.');}
   return;
  }
- else if(kind==='group')await gateway.createGroup({name:String(data.get('name')||''),subject:String(data.get('subject')||''),level:String(data.get('level')||''),teacherId:String(data.get('teacherId')||''),studentIds:data.getAll('students').map(String),color:String(data.get('color')||'blue') as 'blue'|'teal'|'violet'|'rose',description:String(data.get('description')||'')});
+ else if(kind==='group'||kind==='group-edit'){
+  const payload={name:String(data.get('name')||''),subject:String(data.get('subject')||''),level:String(data.get('level')||''),teacherId:String(data.get('teacherId')||''),studentIds:data.getAll('students').map(String),color:String(data.get('color')||'blue') as 'blue'|'teal'|'violet'|'rose',description:String(data.get('description')||'')};
+  if(kind==='group-edit')await gateway.updateGroup(id,payload);else await gateway.createGroup(payload);
+ }
  else if(kind==='notice')await gateway.publishNotice({groupId:id,title:String(data.get('title')||''),body:String(data.get('body')||'')});
  else if(kind==='topic')await gateway.createTopic({groupId:id,title:String(data.get('title')||''),description:String(data.get('description')||'')});
  else if(kind==='topic-edit')await gateway.updateTopic(id,{title:String(data.get('title')||''),description:String(data.get('description')||'')});
