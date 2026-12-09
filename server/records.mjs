@@ -5,7 +5,7 @@ const roleTeacher=u=>u.role==='private-teacher'||u.role==='academy-teacher'||u.r
 const str=(v,max=2000)=>typeof v==='string'?v.trim().slice(0,max):'';
 const own=(u,record)=>ensure(record,'Registro inexistente o no autorizado.',404);
 const validDay=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T12:00:00Z'))&&new Date(x+'T12:00:00Z').toISOString().slice(0,10)===x;
-const validDateTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d\d:\d\d/.test(x)&&Number.isFinite(Date.parse(x));
+const validDateTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(x)&&validDay(x.slice(0,10));
 function nextWeeklyLocal(value,days){
  const date=new Date(value.slice(0,10)+'T12:00:00Z');
  date.setUTCDate(date.getUTCDate()+days);
