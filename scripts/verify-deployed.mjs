@@ -87,8 +87,8 @@ try{
  await wait("Boolean(document.querySelector('form[data-form=\"lesson\"]'))");
  const e2eCreated=await js("(()=>{const form=document.querySelector('form[data-form=\"lesson\"]');form.querySelector('[name=\"subject\"]').value='Sesión de prueba semanal';form.querySelector('[name=\"start\"]').value='2028-04-04T17:00';form.querySelector('[name=\"end\"]').value='2028-04-04T18:00';form.querySelector('[name=\"recurring\"]').checked=true;form.requestSubmit();return true})()");
  if(!e2eCreated)throw new Error('No se pudo completar el formulario de recurrencia');
- await wait("(()=>{const raw=localStorage.getItem('unespacio.dev.data.v1');if(!raw)return false;const data=JSON.parse(raw);return data.lessons.filter(l=>l.subject==='Sesión de prueba semanal').length===8})()");
- const created=await js("JSON.parse(localStorage.getItem('unespacio.dev.data.v1')).lessons.filter(l=>l.subject==='Sesión de prueba semanal').map(l=>l.start)");
+ await wait("(()=>{const raw=localStorage.getItem('unespacio.dev.data.v2');if(!raw)return false;const data=JSON.parse(raw);return data.lessons.filter(l=>l.subject==='Sesión de prueba semanal').length===8})()");
+ const created=await js("JSON.parse(localStorage.getItem('unespacio.dev.data.v2')).lessons.filter(l=>l.subject==='Sesión de prueba semanal').map(l=>l.start)");
  if(created.length!==8)throw new Error('La agenda no ha conservado ocho sesiones recurrentes');
  console.log('Prueba funcional correcta: ocho sesiones semanales guardadas y recuperables.');
  console.log('Verificación del despliegue completa.');
