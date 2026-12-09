@@ -2,13 +2,15 @@
 
 Aplicación web educativa para **profesores particulares** y **pequeñas academias**. Código frontend modular en TypeScript, sin frameworks ni dependencias de ejecución. Esta es la implementación en curso del producto, no un HTML monolítico.
 
-## Estado del proyecto (0.6.0)
+## Estado del proyecto (0.9.0)
 
-**Implementado:** interfaz modular con calendario mensual y semanal interactivo, dashboard docente reorganizado, clases con identidad visual por materia y espacio de temas navegable, navegación a pantalla completa, preferencias de densidad y movimiento; navegación y pantallas por perfil; pantalla de inicio de sesión; dashboard docente; clases y temas; materiales (texto, enlace, archivo); actividades; entregas y correcciones; agenda; ficha individual de alumno; creación básica de alumnos y grupos; formularios y diseño adaptable.
+**Implementado en la demostración:** interfaz modular con calendario mensual y semanal interactivo, dashboard docente reorganizado, clases con identidad visual por materia y espacio de temas navegable, navegación a pantalla completa, preferencias de densidad y movimiento; navegación y pantallas por perfil; pantalla de inicio de sesión; dashboard docente; clases y temas; materiales (texto, enlace, archivo); actividades; entregas y correcciones; agenda; ficha individual de alumno; creación básica de alumnos y grupos; formularios y diseño adaptable.
 
-**Pendiente para operar con cuentas reales:** autenticación en el VPS, autorización servidor por organización y rol, base de datos, almacenamiento privado, invitaciones, correo, recuperación de contraseña, políticas de privacidad y pruebas de seguridad integrales.
+**Añadido en 0.9.0:** cierre de clase en un formulario (asistencia, qué se ha trabajado, objetivo siguiente y deberes opcionales); preparación automática de la próxima clase; reutilizar tareas; editar fichas y grupos; avisos a grupos; simulación de clases con fechas próximas y acceso a invitaciones solo desde el servidor privado.
 
-> ⚠️ **La URL de GitHub Pages es un entorno de desarrollo público con datos ficticios locales. No es una autenticación real ni debe usarse con información de menores.** La pantalla de acceso y los endpoints de autenticación de producción ya están preparados, pero el VPS aún no los proporciona.
+**Backend creado en código:** servidor Node.js, PostgreSQL, acceso mediante sesiones y contraseñas, protección CSRF, permisos de organización, documentos privados, invitación para profesores/alumnos, actividad docente y pruebas de integración multiempresa. **No está desplegado en ningún VPS de producción**. No representa todavía cuentas verificadas ni un sistema listo para tratar datos de menores.
+
+> ⚠️ **La URL de GitHub Pages es un entorno de desarrollo público con datos ficticios locales. No es una autenticación real ni debe usarse con información de menores.** La pantalla de acceso y una primera API real están implementadas en el repositorio, pero el servidor privado **no está alojado ni habilitado para usuarios reales**.
 
 ## Sitios
 
@@ -17,9 +19,9 @@ Aplicación web educativa para **profesores particulares** y **pequeñas academi
 
 La experiencia es única, con roles diferentes:
 
-- **Profesor particular:** Mis alumnos, materias, sesiones, materiales y tareas individuales.
-- **Profesor de academia:** dashboard, Mis clases, temas, materiales, tareas, entregas y sesiones.
-- **Administrador de academia:** grupos, alumnos y organización básica.
+- **Profesor particular:** Mis alumnos, materias, sesiones, materiales, tareas individuales y cierre de clase en un minuto.
+- **Profesor de academia:** dashboard, Mis clases, temas, materiales, tareas, entregas, sesiones, asistencia y avisos.
+- **Administrador de academia:** grupos, alumnos, cambios de matrículas, responsables de grupo e invitaciones (reales solo en servidor privado).
 - **Alumno:** Mi aprendizaje, tareas, respuestas y calificaciones.
 
 Los datos ficticios del entorno de desarrollo se guardan **solo en el navegador** (metadatos en `localStorage`, sesión de desarrollo en `sessionStorage`, archivos en IndexedDB), separados de cualquier cuenta real. Esto permite probar la continuidad entre sesiones y los perfiles en el mismo navegador, pero **no habilita seguridad, colaboración entre dispositivos, copias de seguridad ni almacenamiento privado**.
@@ -50,7 +52,21 @@ npm run build         # compilación productiva, sin datos ni cuentas de desarro
 npm run pages:build   # compilación especial con datos ficticios para GitHub Pages
 ```
 
-En producción, el frontend no permite seleccionar perfiles ni acceder a datos ficticios: requiere una sesión válida en `/api/v1/me/snapshot`. El formulario de login apunta a `/api/v1/auth/csrf` y `/api/v1/auth/login`; el cierre de sesión a `/api/v1/auth/logout`. El VPS deberá servir la UI y proxy HTTPS de la API **desde el mismo origen**.
+En producción, el frontend no permite seleccionar perfiles ni acceder a datos ficticios: requiere una sesión válida en `/api/v1/me/snapshot`. Hay una API Node.js en `server/`, con PostgreSQL, contraseñas seguras, sesiones HttpOnly y comprobación de permisos en el servidor. El servidor puede servir la interfaz y la API **desde el mismo origen**.
+
+### Backend privado en entorno de pruebas
+
+Requiere Node.js 22+, PostgreSQL 15+, `DATABASE_URL`, `APP_ORIGIN` y `API_PORT`. Tras configurar el entorno privado:
+
+```bash
+npm install
+npm run db:migrate
+npm run setup:owner    # con variables BOOTSTRAP_* de alta inicial
+npm run build
+npm run api
+```
+
+La configuración de ejemplo figura en `.env.example`. `NODE_ENV=production` exige `APP_ORIGIN` HTTPS; el alojamiento deberá terminar TLS con un proxy seguro. **No colocar secretos, cuentas reales o credenciales en GitHub Pages**. No usar con menores hasta superar los bloqueos descritos abajo.
 
 ## Código
 
@@ -77,7 +93,11 @@ scripts/              Compilación, publicación Pages y servidor local
 
 ## Seguridad y siguiente fase
 
-Revisar [requisitos de seguridad](docs/security.md), [contrato de API](docs/api-contract.md) y [arquitectura](docs/architecture.md) **antes de conectar el VPS**. GitHub Pages no ofrece controles de autenticación de servidores. Nunca utilizar el selector de roles de desarrollo como mecanismo de autorización.
+Revisar [requisitos de seguridad](docs/security.md), [contrato de API](docs/api-contract.md) y [arquitectura](docs/architecture.md) **antes de poner en funcionamiento el servidor privado**. GitHub Pages no ofrece controles de autenticación de servidores. Nunca utilizar el selector de roles de desarrollo como mecanismo de autorización.
+
+**Bloqueadores para comercializar:** correo verificado, recuperación de contraseña, copias de seguridad y restauración probadas, límites de abuso y supervisión, escaneo de archivos, procedimientos de privacidad y borrado, revisión específica RGPD/LOPDGDD para menores, pruebas completas en el alojamiento final y un piloto supervisado. Los enlaces de invitación se generan pero aún se comparten manualmente. El frontend de desarrollo **no envía correos reales ni mensajes automáticos a familias**.
+
+Las pruebas del repositorio incluyen PostgreSQL en CI, validaciones de aislamiento multiempresa y flujos docente/alumno. Esto verifica código en el entorno de pruebas, no la infraestructura productiva.
 
 **Alcance MVP:** el documento maestro de producto está en `docs/producto/Documento_maestro_MVP_v2.md`. Precios, prueba gratuita y límites comerciales permanecen como hipótesis. No incluimos IA, pagos, facturación ni videoconferencias.
 
