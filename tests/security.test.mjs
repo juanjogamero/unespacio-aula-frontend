@@ -24,7 +24,7 @@ test('La selección libre de roles solo existe en el módulo de desarrollo',()=>
  assert.doesNotMatch(read('public/index.html'),/data-environment="development"/);
 });
 test('Los datos locales de desarrollo son ficticios y no se envían al VPS',()=>{
- assert.match(read('src/core/development.ts'),/unespacio\.dev\.data\.v1/);
+ assert.match(read('src/core/development.ts'),/unespacio\.dev\.data\.v2/);
  assert.doesNotMatch(read('src/core/development.ts'),/fetch\(/);
 });
 test('La compilación real elimina módulos de desarrollo',()=>{
