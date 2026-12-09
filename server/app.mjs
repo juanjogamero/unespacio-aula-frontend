@@ -110,7 +110,7 @@ export function createApp(){
    if(method==='POST'&&p==='/auth/logout')return reply(res,200,await signOut(req,res));
    if(method==='GET'&&p==='/me/snapshot'){
     const state=await allRecords(user),csrf=await freshCsrf(req,user);
-    const teachers=(await db().query("SELECT m.user_id AS id,u.name FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=$1 AND m.role='academy-teacher' ORDER BY u.name",[user.workspace_id])).rows;
+    const teachers=user.role==='academy-admin'?(await db().query("SELECT m.user_id AS id,u.name FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=$1 AND m.role='academy-teacher' ORDER BY u.name",[user.workspace_id])).rows:[];
     return reply(res,200,{...view(user,state,csrf),teachers});
    }
    if(method==='POST'&&p==='/admin/invites')return reply(res,201,await issueInvitation(user,await readBody(req)));
