@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {migrate,db,stopDb} from '../server/db.mjs';
+import {bootstrap,issueInvitation,inviteInfo} from '../server/auth.mjs';
+import {mutate,allRecords,view} from '../server/records.mjs';
+import {createApp} from '../server/app.mjs';
+
+test('PostgreSQL: cada espacio mantiene sus alumnos, clases y tareas aislados',async()=>{
+ if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL es obligatorio para la integración');
+ await migrate();await migrate();
+ const nonce=randomUUID().slice(0,8);
+ const one=await bootstrap({mail:'profesor-'+nonce+'@example.invalid',password:'ClaveDePrueba-2026!',name:'Profesora Test',workspaceName:'Aula de prueba',kind:'profesor'});
+ const two=await bootstrap({mail:'otro-'+nonce+'@example.invalid',password:'ClaveDePrueba-2026!',name:'Otro docente',workspaceName:'Otra academia',kind:'profesor'});
+ const admin=await bootstrap({mail:'centro-'+nonce+'@example.invalid',password:'ClaveDePrueba-2026!',name:'Administración',workspaceName:'Academia Olivar',kind:'academia'});
+ const getActor=async(id)=>{const r=(await db().query('SELECT m.user_id AS account_id,m.workspace_id,m.role,u.name,w.name AS workspace_name FROM memberships m JOIN users u ON u.id=m.user_id JOIN workspaces w ON w.id=m.workspace_id WHERE m.workspace_id=$1',[id])).rows[0];return {...r,userId:r.account_id}};
+ const a=await getActor(one.workspaceId),b=await getActor(two.workspaceId),adm=await getActor(admin.workspaceId);
+ const student=await mutate(a,'student-create',{name:'Alumno Ficticio',level:'2º ESO',subjects:['Matemáticas','Inglés']});
+ assert.ok(student.id);
+ const duration=60*60000,start=new Date(Date.now()+4*86400000);
+ start.setUTCHours(17,0,0,0);
+ const iso=d=>d.toISOString().slice(0,16);
+ const lesson=await mutate(a,'lesson-create',{studentId:student.id,subject:'Matemáticas',start:iso(start),end:iso(new Date(start.getTime()+duration)),recurring:true});
+ let data=await allRecords(a);
+ assert.equal(data.lessons.length,8);
+ const finish=await mutate(a,'lesson-finish',{summary:'Hemos revisado fracciones.',nextStep:'Empezar ecuaciones.',attendance:'realizada',attendedStudentIds:[],homework:{title:'Repasar fracciones',instructions:'Resolver ejercicios del cuaderno.',dueDate:iso(new Date(start.getTime()+86400000)).slice(0,10)}},lesson.id);
+ assert.equal(finish.ok,true);
+ data=await allRecords(a);
+ assert.equal(data.assignments.length,1);
+ assert.equal(data.lessons.filter(l=>l.preparation==='Empezar ecuaciones.').length,1);
+ assert.equal(data.lessons.find(l=>l.id===lesson.id).attendance,'realizada');
+ assert.equal(view(a,data,'dummy').students.length,1);
+ assert.equal(view(b,await allRecords(b),'dummy').students.length,0);
+ await assert.rejects(mutate(b,'student-update',{name:'Intruso',level:'ESO',subjects:['Inglés']},student.id));
+ await assert.rejects(mutate(b,'lesson-finish',{summary:'Acceso incorrecto',attendance:'realizada',nextStep:''},lesson.id));
+ const invitedStudent=await mutate(adm,'student-create',{name:'Alumna de academia',level:'Primaria',subjects:['Apoyo']});
+ const invitation=await issueInvitation(adm,{role:'student',studentId:invitedStudent.id});
+ assert.ok(invitation.url.includes('/activar?code='));
+ assert.equal((await inviteInfo(new URL(invitation.url).searchParams.get('code'))).workspaceName,'Academia Olivar');
+ await assert.rejects(issueInvitation(a,{role:'academy-teacher'}));
+ const app=createApp();await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+ try{
+  const base='http://127.0.0.1:'+app.address().port;
+  const get=await fetch(base+'/api/v1/auth/csrf');assert.equal(get.status,200);
+  const pre=await get.json(),preCookie=get.headers.getSetCookie()[0].split(';')[0];
+  const login=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':pre.csrfToken,Origin:base,Cookie:preCookie},body:JSON.stringify({email:'profesor-'+nonce+'@example.invalid',password:'ClaveDePrueba-2026!'})});
+  assert.equal(login.status,200);
+  const authCookie=login.headers.getSetCookie().find(x=>x.startsWith('ua-session=')).split(';')[0];
+  const snapRes=await fetch(base+'/api/v1/me/snapshot',{headers:{Cookie:authCookie}});
+  assert.equal(snapRes.status,200);
+  const snap=await snapRes.json();assert.equal(snap.students.length,1);assert.ok(snap.csrfToken);
+  const denied=await fetch(base+'/api/v1/students/'+invitedStudent.id,{method:'PATCH',headers:{Origin:base,Cookie:authCookie,'X-CSRF-Token':snap.csrfToken,'Content-Type':'application/json'},body:JSON.stringify({name:'Acceso indebido',level:'ESO',subjects:['Inglés']})});
+  assert.equal(denied.status,404);
+  const csrfBlocked=await fetch(base+'/api/v1/students',{method:'POST',headers:{Cookie:authCookie,'Content-Type':'application/json'},body:JSON.stringify({name:'Falso',level:'ESO',subjects:['Inglés']})});
+  assert.equal(csrfBlocked.status,403);
+ }finally{await new Promise(resolve=>app.close(resolve))}
+ await stopDb();
+});
