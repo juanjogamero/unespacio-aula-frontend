@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {migrate,db,stopDb} from '../server/db.mjs';
-import {bootstrap,issueInvitation,inviteInfo} from '../server/auth.mjs';
-import {mutate,allRecords,view} from '../server/records.mjs';
+import {bootstrap,issueInvitation,inviteInfo,activateInvitation,token} from '../server/auth.mjs';
+import {mutate,allRecords,view,submitStudent,downloadFile} from '../server/records.mjs';
 import {createApp} from '../server/app.mjs';
 
 test('PostgreSQL: cada espacio mantiene sus alumnos, clases y tareas aislados',{skip:!process.env.DATABASE_URL},async()=>{
@@ -38,6 +38,31 @@ test('PostgreSQL: cada espacio mantiene sus alumnos, clases y tareas aislados',{
  assert.ok(invitation.url.includes('/activar?code='));
  assert.equal((await inviteInfo(new URL(invitation.url).searchParams.get('code'))).workspaceName,'Academia Olivar');
  await assert.rejects(issueInvitation(a,{role:'academy-teacher'}));
+
+ const tInvitation=await issueInvitation(adm,{role:'academy-teacher'});
+ const csrf=token(),fakeRequest={headers:{cookie:'ua-pre='+csrf,'x-csrf-token':csrf}};
+ const teacherEmail='docente-'+nonce+'@example.invalid',studentEmail='alumna-'+nonce+'@example.invalid';
+ await activateInvitation(fakeRequest,{code:new URL(tInvitation.url).searchParams.get('code'),name:'Docente Test',email:teacherEmail,password:'ClaveDePrueba-2026!'});
+ await activateInvitation(fakeRequest,{code:new URL(invitation.url).searchParams.get('code'),name:'Alumna Test',email:studentEmail,password:'ClaveDePrueba-2026!'});
+ await assert.rejects(activateInvitation(fakeRequest,{code:new URL(invitation.url).searchParams.get('code'),name:'Otra alumna',email:'otra-alumna-'+nonce+'@example.invalid',password:'ClaveDePrueba-2026!'}));
+ const userActor=async(mail)=>{const r=(await db().query('SELECT m.user_id AS account_id,m.workspace_id,m.role,m.student_id,u.name,w.name AS workspace_name FROM memberships m JOIN users u ON u.id=m.user_id JOIN workspaces w ON w.id=m.workspace_id WHERE u.email=$1',[mail])).rows[0];return {...r,userId:r.role==='student'?r.student_id:r.account_id}};
+ const teacher=await userActor(teacherEmail),studentAccount=await userActor(studentEmail);
+ const group=await mutate(adm,'group-create',{name:'Primaria tarde',subject:'Refuerzo',level:'Primaria',teacherId:teacher.account_id,studentIds:[invitedStudent.id],color:'teal',description:'Clases de apoyo'});
+ assert.equal(view(teacher,await allRecords(teacher),'csrf').groups.length,1);
+ await assert.rejects(mutate(b,'group-update',{name:'Acceso indebido'},group.id));
+ await mutate(adm,'group-update',{name:'Primaria tardes',subject:'Refuerzo',level:'Primaria',teacherId:teacher.account_id,studentIds:[invitedStudent.id],color:'teal',description:'Nuevo horario'},group.id);
+ const topic=await mutate(teacher,'topic-create',{groupId:group.id,title:'Lectura',description:'Comprensión'});
+ const homework=await mutate(teacher,'assignment-create',{groupId:group.id,topicId:topic.id,title:'Lectura para mañana',instructions:'Leer las páginas 1 y 2',dueDate:'2028-04-04'});
+ const delivered=await submitStudent(studentAccount,homework.id,{text:'He terminado la lectura.'});
+ assert.equal(delivered.status,'submitted');
+ await mutate(teacher,'grade',{score:8.5,feedback:'Buen trabajo.'},delivered.id);
+ const studentView=view(studentAccount,await allRecords(studentAccount),'csrf');
+ assert.equal(studentView.assignments.length,1);
+ assert.equal(studentView.submissions[0].score,8.5);
+ assert.equal(studentView.students.length,1);
+ assert.equal(studentView.groups.length,1);
+ assert.equal(view(a,await allRecords(a),'csrf').groups.length,0);
+
  const app=createApp();await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
  try{
   const base='http://127.0.0.1:'+app.address().port;
