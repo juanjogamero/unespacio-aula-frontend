@@ -120,6 +120,17 @@ export class DevelopmentGateway implements Gateway {
  private requireTeacher(){if(!this.role||this.role==='student')throw new Error('Esta acción corresponde al profesorado.');}
  private requireGroup(groupId:string){if(this.role==='private-teacher'||this.role==='student'||(this.role==='academy-teacher'&&!groups.some(g=>g.id===groupId&&g.teacherId==='nora')))throw new Error('No puedes modificar esta clase con la cuenta actual.');}
  private validateScope(input:{groupId?:string;studentId?:string}){if(input.groupId)this.requireGroup(input.groupId);else if(input.studentId){if(this.role!=='private-teacher'||!students.some(s=>s.id===input.studentId&&s.workspaceId===PRIVATE))throw new Error('No puedes modificar ese alumno.');}else throw new Error('Selecciona una clase o un alumno.');}
+
+ async updateGroup(id:string,input:GroupInput){
+  if(this.role!=='academy-admin')throw new Error('Solo administración puede editar grupos.');
+  const group=groups.find(g=>g.id===id&&g.workspaceId===ACADEMY);if(!group)throw new Error('Grupo no encontrado.');
+  const name=input.name.trim(),subject=input.subject.trim(),level=input.level.trim();
+  if(name.length<3||!subject||!level)throw new Error('Completa nombre, nivel y materia.');
+  if(input.studentIds.some(studentId=>!students.some(st=>st.id===studentId&&st.workspaceId===ACADEMY)))throw new Error('Alumno de otra academia.');
+  if(input.teacherId!=='nora')throw new Error('Profesor no disponible en este espacio de desarrollo.');
+  Object.assign(group,{name,subject,level,teacherId:input.teacherId,color:input.color,studentIds:[...new Set(input.studentIds)],description:input.description.trim()});
+  this.persist();
+ }
  async createTopic(input:TopicInput){this.requireTeacher();this.requireGroup(input.groupId);const title=input.title.trim();if(title.length<2||title.length>100)throw new Error('Introduce un título entre 2 y 100 caracteres.');topics.push({id:`t${uid++}`,groupId:input.groupId,title,description:input.description.slice(0,500),order:topics.filter(t=>t.groupId===input.groupId).length+1});this.persist();}
  async updateTopic(id:string,input:Pick<Topic,'title'|'description'>){this.requireTeacher();const topic=topics.find(t=>t.id===id);if(!topic)throw new Error('Tema no encontrado.');this.requireGroup(topic.groupId);if(input.title.trim().length<2)throw new Error('El título es demasiado corto.');topic.title=input.title.trim().slice(0,100);topic.description=input.description.slice(0,500);this.persist();}
  async addMaterial(input:MaterialInput){this.requireTeacher();this.validateScope(input);if(input.kind==='link'&&!safeExternalUrl(input.url||''))throw new Error('Introduce un enlace HTTPS o HTTP válido.');if(input.kind==='file'&&!input.file)throw new Error('Selecciona un archivo.');if(input.file){const err=validateUpload(input.file);if(err)throw new Error(err);}const id=`m${uid++}`;materials.push({id,...{groupId:input.groupId,studentId:input.studentId,subject:input.subject,topicId:input.topicId,title:input.title.trim(),description:input.description.trim(),kind:input.kind,url:input.url,content:input.content,fileName:input.file?.name}});if(input.file){await saveLocalFile(`material:${id}`,input.file);this.uploads.set(id,input.file);}this.persist();}
