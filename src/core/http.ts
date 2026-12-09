@@ -48,6 +48,8 @@ export class HttpGateway implements Gateway {
  async updateStudent(id:string,input:StudentInput){await request(`/students/${encodeURIComponent(id)}`,'PATCH',input);}
  async publishNotice(input:NoticeInput){await request('/notices','POST',input);}
  async finishLesson(input:FinishLessonInput){await request(`/lessons/${encodeURIComponent(input.lessonId)}/finish`,'POST',input);}
+ async createInvite(role:'academy-teacher'|'student',studentId?:string){return request<{url:string}>('/admin/invites','POST',{role,studentId});}
+ async activateInvitation(code:string,name:string,email:string,password:string){const csrf=await request<{csrfToken:string}>('/auth/csrf');csrfFromSession=csrf.csrfToken;await request('/invites/activate','POST',{code,name,email,password});}
  async openSubmission(submission:{id:string}){const result=await request<{url:string}>(`/submissions/${encodeURIComponent(submission.id)}/access`);const url=safeExternalUrl(result.url);return url&&url.startsWith('https://')?url:null;}
  async openMaterial(material:Material){const result=await request<{url:string}>(`/materials/${encodeURIComponent(material.id)}/access`);const url=safeExternalUrl(result.url);return url&&url.startsWith('https://')?url:null;}
 }
