@@ -78,7 +78,7 @@ export async function signOut(req,res){
  return {ok:true};
 }
 export async function issueInvitation(actor,input){
- ensure(actor.role==='academy-admin','Solo administración puede invitar.',403);
+ ensure(actor.role==='academy-admin'||actor.role==='private-teacher'&&input.role==='student','Solo responsables del espacio pueden invitar.',403);
  ensure(['academy-teacher','student'].includes(input.role),'Rol de invitación incorrecto.');
  let studentId=null;
  if(input.role==='student'){
