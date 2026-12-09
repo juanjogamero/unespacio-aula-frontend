@@ -56,6 +56,18 @@ const notices:Notice[]=[
  {id:'n1',groupId:'g1',title:'Material nuevo disponible',body:'Ya podéis consultar el vocabulario de la unidad.',date:'2026-11-18'},
  {id:'n2',groupId:'g2',title:'Próxima clase',body:'Repasaremos speaking y comprensión oral.',date:'2026-11-17'}
 ];
+// Los ejemplos se desplazan por semanas para que el alumnado de demostración
+// tenga siempre una última clase y otra próxima. No modifica datos reales.
+function seedDates(){
+ const base=Date.UTC(2026,10,24,12),weeks=Math.max(0,Math.ceil((Date.now()-base)/(7*86400000))+1),shift=weeks*7;
+ if(!shift)return;
+ const move=(raw:string)=>{const len=raw.length;const d=new Date(raw.length===10?raw+'T12:00:00Z':raw+'Z');d.setUTCDate(d.getUTCDate()+shift);return d.toISOString().slice(0,len)};
+ lessons.forEach(l=>{l.start=move(l.start);l.end=move(l.end)});
+ assignments.forEach(a=>a.dueDate=move(a.dueDate));
+ submissions.forEach(s=>s.submittedAt=move(s.submittedAt));
+ notices.forEach(n=>n.date=move(n.date));
+}
+seedDates();
 let uid=300;
 /** Solo GitHub Pages de desarrollo: almacenamiento local ficticio sin autenticación. No incluido en producción. */
 export class DevelopmentGateway implements Gateway {
@@ -63,7 +75,7 @@ export class DevelopmentGateway implements Gateway {
  constructor(){this.restore();}
  private restore(){
   try{
-   const raw=localStorage.getItem('unespacio.dev.data.v1');
+   const raw=localStorage.getItem('unespacio.dev.data.v2');
    if(raw){const saved=JSON.parse(raw);
     if(saved&&['topics','materials','assignments','submissions','lessons','students','groups'].every(k=>Array.isArray(saved[k]))){
      topics.splice(0,topics.length,...saved.topics);materials.splice(0,materials.length,...saved.materials);
@@ -75,7 +87,7 @@ export class DevelopmentGateway implements Gateway {
    if(r&&Object.prototype.hasOwnProperty.call(USERS,r))this.role=r as Role;
   }catch{ /* Datos ficticios dañados: conservar estado inicial */ }
  }
- private persist(){try{localStorage.setItem('unespacio.dev.data.v1',JSON.stringify({topics,materials,assignments,submissions,lessons,students,groups,notices,uid}));}catch{throw new Error('El navegador no permite guardar cambios. Revisa el almacenamiento disponible.');}}
+ private persist(){try{localStorage.setItem('unespacio.dev.data.v2',JSON.stringify({topics,materials,assignments,submissions,lessons,students,groups,notices,uid}));}catch{throw new Error('El navegador no permite guardar cambios. Revisa el almacenamiento disponible.');}}
  signOut(){this.role=null;try{sessionStorage.removeItem('unespacio.dev.session.v1')}catch{}}
 
  private uploads=new Map<string,File>();
