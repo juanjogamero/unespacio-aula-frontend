@@ -26,7 +26,7 @@ function parseRoute(){let hash='/inicio';try{hash=decodeURI(location.hash.slice(
 function defaultRoute(s:Snapshot){return s.session.role==='private-teacher'?'/alumnos':s.session.role==='academy-admin'?'/inicio':s.session.role==='student'?'/inicio':'/inicio';}
 function navItems(s:Snapshot){const role=s.session.role;
  if(role==='private-teacher')return [{label:'Mis alumnos',url:'/alumnos',ico:'users'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
- if(role==='academy-admin')return [{label:'Grupos del centro',url:'/inicio',ico:'school'},{label:'Mis clases',url:'/clases',ico:'book'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
+ if(role==='academy-admin')return [{label:'Grupos del centro',url:'/inicio',ico:'school'},{label:'Alumnos',url:'/alumnos',ico:'users'},{label:'Mis clases',url:'/clases',ico:'book'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
  if(role==='student')return [{label:'Mi aprendizaje',url:'/inicio',ico:'home'},{label:'Mis materias',url:'/materias',ico:'book'},{label:'Mis tareas',url:'/tareas',ico:'tasks'},{label:'Agenda',url:'/agenda',ico:'calendar'}];
  return [{label:'Inicio',url:'/inicio',ico:'home'},{label:'Mis clases',url:'/clases',ico:'school'},{label:'Agenda',url:'/agenda',ico:'calendar'},{label:'Entregas',url:'/entregas',ico:'tasks'},{label:'Biblioteca',url:'/biblioteca',ico:'folder'}];
 }
