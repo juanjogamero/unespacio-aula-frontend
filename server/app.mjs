@@ -125,6 +125,7 @@ export function createApp(){
     return reply(res,201,await mutate(user,'material-create',fields,null,attachment));
    }
    const parts=p.split('/').filter(Boolean),kind=parts[0],id=parts[1];
+   if(parts.length===2&&method==='PATCH'&&kind==='groups'&&isUUID(id))return reply(res,200,await mutate(user,'group-update',await readBody(req),id));
    if(parts.length===2&&method==='PATCH'&&kind==='students'&&isUUID(id))return reply(res,200,await mutate(user,'student-update',await readBody(req),id));
    if(parts.length===2&&method==='PATCH'&&kind==='topics'&&isUUID(id))return reply(res,200,await mutate(user,'topic-update',await readBody(req),id));
    if(parts.length===2&&method==='PATCH'&&kind==='lessons'&&isUUID(id))return reply(res,200,await mutate(user,'lesson-update',await readBody(req),id));
