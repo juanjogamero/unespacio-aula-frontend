@@ -174,3 +174,8 @@ Decisión de implementación: una cuenta familiar se vincula inicialmente a un a
 ## Anexo 0.11.0 · diseño de producto y preparación del alojamiento
 
 Por solicitud del titular se rediseña la aplicación completa conservando el alcance 0.10: navegación por perfil, marca sobria verde petróleo y salvia, pantalla de acceso privada, agenda semanal de trabajo, panel de academia, directorio de alumnos y estilo común para contenidos y formularios. No se suprime el aviso del entorno público. La versión privada exige sesión válida; no incluye los módulos de demostración. La instalación propuesta usa Docker Compose y PostgreSQL detrás de HTTPS, sin contratar ni provisionar un alojamiento. Los requisitos de privacidad, recuperación de cuentas, escaneo de archivos, correo, copias verificadas y piloto siguen siendo condiciones previas a utilizar datos reales de menores.
+
+
+### Ajuste visual 0.11.2
+
+Por indicación del titular, se recupera la identidad alegre y multicolor de las primeras versiones (azul, lavanda, turquesa y rosa). Se conserva la estructura profesional de la 0.11 y el alcance funcional y de seguridad previo. Los colores apoyan la orientación por materia y módulo, sin depender únicamente de ellos para expresar estados.

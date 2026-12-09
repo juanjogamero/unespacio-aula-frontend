@@ -15,7 +15,7 @@ test('La publicación versiona los recursos en Pages evitando estilos desactuali
  assert.match(pages,/ua-release/);
  assert.match(pages,/\\?v=/);
  const app=read('../src/ui/app.ts');
- assert.match(app,/Versión 0\.11\.1/);
+ assert.match(app,/Versión 0\.11\.2/);
 });
 
 test('El sistema de producto se carga después de las capas antiguas y no usa fuentes de terceros',()=>{
@@ -30,4 +30,9 @@ test('Navegación y errores de formularios están integrados en la aplicación r
  assert.match(app,/aria-current="page"/);assert.match(app,/aria-controls="primary-sidebar"/);
  assert.match(app,/ua-form-error/);assert.match(app,/errorEl\.textContent=message/);
  assert.match(app,/id="modal-title">\$\{h\(title\)\}/);
+});
+
+test('La identidad educativa vuelve a usar cuatro acentos de color',()=>{
+ const css=read('../dist/assets/css/product.css');
+ for(const c of ['--aula-blue:', '--aula-violet:', '--aula-teal:', '--aula-rose:', 'data-matter'])assert.ok(css.includes(c),c);
 });

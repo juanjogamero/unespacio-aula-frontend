@@ -23,7 +23,9 @@ export function afternoonPage(s:Snapshot,qs:URLSearchParams){
   const group=s.groups.find(g=>g.id===l.groupId);
   const targetIds=l.studentId?[l.studentId]:group?.studentIds||[];
   const pending=targetIds.reduce((n,id)=>n+pendingTasks(s,id,day).length,0);
-  return '<article class="ua10-lesson"><div class="ua10-lesson-title"><span class="ua10-avatar">'+h(target?.initials||group?.subject.slice(0,2).toUpperCase()||'CL')+'</span><div><h3>'+h(lessonLabel(s,l))+'</h3><span>'+h(l.subject)+(target?' · '+h(target.level):'')+'</span></div>'+lessonStatus(l)+'</div>'+
+  const subject=l.subject.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const matter=group?.color&&['blue','violet','teal','rose'].includes(group.color)?group.color:/ingles|lengua|idioma|frances/.test(subject)?'teal':/ciencia|fisica|quimica|biologia/.test(subject)?'violet':/historia|social|arte/.test(subject)?'rose':'blue';
+  return '<article class="ua10-lesson" data-matter="'+matter+'"><div class="ua10-lesson-title"><span class="ua10-avatar">'+h(target?.initials||group?.subject.slice(0,2).toUpperCase()||'CL')+'</span><div><h3>'+h(lessonLabel(s,l))+'</h3><span>'+h(l.subject)+(target?' · '+h(target.level):'')+'</span></div>'+lessonStatus(l)+'</div>'+
   (group?'<div class="ua10-group-roster">'+group.studentIds.map(id=>'<span>'+h(s.students.find(st=>st.id===id)?.name||'Alumno')+'</span>').join('')+'</div>':'')+
   '<div class="ua10-lesson-note"><small>PARA ESTA CLASE</small><p>'+h(l.preparation||previous?.nextStep||'Añade el objetivo de la sesión.')+'</p>'+(previous?.summary?'<small>ÚLTIMA SESIÓN</small><p>'+h(previous.summary)+'</p>':'')+(pending?'<small>'+pending+' tareas pendientes de entrega</small>':'')+'</div>'+
   '<div class="ua10-actions">'+button('Preparar','prepare',l.id)+button(l.attendance?'Editar cierre':'Terminar clase','finish-lesson',l.id,true)+'</div></article>';
