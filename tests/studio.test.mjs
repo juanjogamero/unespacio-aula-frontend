@@ -25,4 +25,4 @@ test('La administración dispone de grupos y calendario sin crear módulos nuevo
 });
 
 test('Inicio docente es una vista de trabajo compacta con accesos claros',()=>{const html=teacherDashboard(snap);assert.match(html,/ua-campus-home/);assert.match(html,/ua-next-lesson/);assert.match(html,/ua-review-list/);assert.match(html,/Entrar en clase/);assert.doesNotMatch(html,/work-lesson-feature/);});
-test('Cabecera de clase permite programar sesiones y no utiliza un banner de promoción',()=>{const html=classPage(snap,'g1',new URLSearchParams());assert.match(html,/ua-course-heading/);assert.match(html,/Nueva sesión/);assert.doesNotMatch(html,/class="course-hero/);});
+test('Cabecera de clase permite programar sesiones y no utiliza un banner de promoción',()=>{const html=classPage(snap,'g1',new URLSearchParams());assert.match(html,/ua-course-heading/);assert.match(html,/Programar clase/);assert.match(html,/data-action="new-lesson"/);assert.doesNotMatch(html,/class="course-hero/);});

@@ -586,3 +586,5 @@ input[type=checkbox],input[type=radio]{accent-color:#203b6b}
 .ua-product-shell .sidebar .ua-help-link.is-active .ic{color:#285c9b}
 .ua-submitting{opacity:.7;cursor:progress!important}
 @media(max-width:760px){.ua-welcome{padding:13px;margin-bottom:15px}.ua-welcome-steps{grid-template-columns:1fr;gap:7px}.ua-guide-step{padding:10px}.ua-welcome-head h2{font-size:17px}.ua-guide-step>.btn{margin-left:37px}.ua-welcome-head p{font-size:12px}.ua-welcome-icon{width:32px;height:32px}}
+
+.ua-welcome-steps.ua-next-step{grid-template-columns:1fr}.ua-next-step .ua-guide-step{align-items:center}.ua-next-step .ua-guide-step>.btn{margin-left:0;flex:none}@media(max-width:760px){.ua-next-step .ua-guide-step>.btn{margin-left:37px}}

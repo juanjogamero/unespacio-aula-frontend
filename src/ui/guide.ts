@@ -41,8 +41,9 @@ const intro:Record<Role,string>={
  student:'Encuentra tus tareas, materiales y próximas clases en un solo sitio.',
  family:'Consulta el aprendizaje de tu hijo o hija sin tener que buscar información en distintos lugares.'
 };
-function stepsHtml(s:Snapshot){
- return firstSteps(s).map((st,i)=>'<article class="ua-guide-step"><span class="ua-guide-number '+(st.done?'is-done':'')+'">'+(st.done?icon('check',18):i+1)+'</span><div><h3>'+h(st.title)+'</h3><p>'+h(st.description)+'</p>'+(st.done?'<small class="ua-guide-complete">Ya hay datos registrados</small>':'')+'</div>'+link(st)+'</article>').join('');
+function stepsHtml(s:Snapshot,onlyNext=false){
+ const steps=firstSteps(s),next=steps.findIndex(st=>!st.done);
+ return steps.map((st,i)=>({st,i})).filter(({i})=>!onlyNext||i===(next<0?steps.length-1:next)).map(({st,i})=>'<article class="ua-guide-step"><span class="ua-guide-number '+(st.done?'is-done':'')+'">'+(st.done?icon('check',18):i+1)+'</span><div><h3>'+h(st.title)+'</h3><p>'+h(st.description)+'</p>'+(st.done?'<small class="ua-guide-complete">Ya hay datos registrados</small>':'')+'</div>'+link(st)+'</article>').join('');
 }
 const key=(s:Snapshot)=>'unespacio.ui.firstSteps.v1.'+s.session.role;
 let hiddenInSession=new Set<Role>();
@@ -52,7 +53,7 @@ export function welcome(s:Snapshot,route:string):string{
  const home=s.session.role==='private-teacher'?'/tarde':'/inicio';
  if(route!==home||hiddenInSession.has(s.session.role))return '';
  try{if(localStorage.getItem(key(s))==='1')return ''}catch{/* no impedir el acceso */}
- return '<section class="ua-welcome" aria-labelledby="ua-welcome-title"><div class="ua-welcome-head"><span class="ua-welcome-icon">'+icon('spark',22)+'</span><div><h2 id="ua-welcome-title">¿Empezamos?</h2><p>'+h(intro[s.session.role])+'</p></div><button type="button" class="btn btn-icon" data-action="dismiss-welcome" aria-label="Ocultar primeros pasos">'+icon('x',19)+'</button></div><div class="ua-welcome-steps">'+stepsHtml(s)+'</div><div class="ua-welcome-foot"><a href="#/ayuda">Ver cómo funciona Aula '+icon('right',15)+'</a><button type="button" class="btn btn-outline btn-small" data-action="dismiss-welcome">Ya conozco Aula</button></div></section>';
+ return '<section class="ua-welcome" aria-labelledby="ua-welcome-title"><div class="ua-welcome-head"><span class="ua-welcome-icon">'+icon('spark',22)+'</span><div><h2 id="ua-welcome-title">¿Empezamos?</h2><p>'+h(intro[s.session.role])+'</p></div><button type="button" class="btn btn-icon" data-action="dismiss-welcome" aria-label="Ocultar primeros pasos">'+icon('x',19)+'</button></div><div class="ua-welcome-steps ua-next-step">'+stepsHtml(s,true)+'</div><div class="ua-welcome-foot"><a href="#/ayuda">Ver todos los primeros pasos '+icon('right',15)+'</a><button type="button" class="btn btn-outline btn-small" data-action="dismiss-welcome">Ya conozco Aula</button></div></section>';
 }
 export function helpPage(s:Snapshot){
  const teacher=s.session.role==='private-teacher'||s.session.role==='academy-teacher'||s.session.role==='academy-admin';
@@ -80,7 +81,7 @@ export function contextualHelp(s:Snapshot,route:string):string{
  tarde:'Selecciona el día. Usa Preparar clase antes de empezar y Terminar clase al acabar. Si atiendes varios niños a la vez, programa un bloque de refuerzo.',
  alumnos:s.session.role==='private-teacher'?'Abre una ficha para ver todas las materias de un alumno. Selecciona la materia antes de añadir sus materiales o tareas.':'Añade alumnos aquí y asígnalos a los grupos desde Editar grupo.',
  clases:'Entra en un grupo. Temas y contenidos es para materiales y tareas; Clases y sesiones es para horarios y asistencia.',
- agenda:'Selecciona una fecha para ver sus clases y plazos de entrega. Los horarios se crean en la ficha del alumno o grupo, o desde Mi tarde.',
+ agenda:teacher?'Selecciona una fecha para ver sus clases y plazos de entrega. Los horarios se crean en la ficha del alumno o grupo, o desde Mi tarde.':'Selecciona una fecha para ver tus clases y plazos de entrega.',
  entregas:'Abre una actividad para ver quién la ha entregado. Pulsa Revisar para añadir una nota y un comentario.',
  familias:'Elige la semana y pulsa Preparar resumen. Aula reúne los datos registrados. Revisa el borrador y publícalo cuando esté listo.',
  biblioteca:'Busca materiales por título, curso o materia. Selecciona los destinatarios antes de compartir; revisa que el recurso no tenga datos personales.',
