@@ -35,6 +35,7 @@ export interface Gateway {
  finishLesson(input:FinishLessonInput):Promise<void>;
  publishNotice(input:NoticeInput):Promise<void>;
  updateStudent(id:string,input:StudentInput):Promise<void>;
+ createInvite?(role:'academy-teacher'|'student',studentId?:string):Promise<{url:string}>;
  openMaterial?(material:Material):Promise<string|null>;
  openSubmission?(submission:Submission):Promise<string|null>;
 }
