@@ -160,6 +160,7 @@ export async function buildApp(opts: {authRateMax?: number} = {}) {
       students: staff(s.role) ? (await db.query('SELECT count(*)::int n FROM students WHERE workspace_id=$1 AND archived_at IS NULL', [s.workspaceId])).rows[0].n : 0,
       members: staff(s.role) ? (await db.query("SELECT count(*)::int n FROM memberships WHERE workspace_id=$1 AND status='active'", [s.workspaceId])).rows[0].n : 0,
       invitations: staff(s.role) ? (await db.query('SELECT count(*)::int n FROM invitations WHERE workspace_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()', [s.workspaceId])).rows[0].n : 0,
+      recent: staff(s.role) ? (await db.query('SELECT id,full_name,level,archived_at FROM students WHERE workspace_id=$1 AND archived_at IS NULL ORDER BY created_at DESC LIMIT 5', [s.workspaceId])).rows : [],
       studentName: s.studentId ? (await db.query('SELECT full_name FROM students WHERE id=$1 AND workspace_id=$2', [s.studentId, s.workspaceId])).rows[0]?.full_name : null,
     }));
     return page(reply, v.home(s, data));
@@ -168,7 +169,8 @@ export async function buildApp(opts: {authRateMax?: number} = {}) {
   app.get('/app/alumnos', async (req, reply) => {
     const s = need(req, reply); if (!s) return;
     const q = str((req.query as Record<string, string>).q).slice(0, 60);
-    return page(reply, v.students(s, await svc.listStudents(s, q), q));
+    const view = (req.query as Record<string, string>).vista === 'lista' ? 'lista' : 'tarjetas';
+    return page(reply, v.students(s, await svc.listStudents(s, q), q, undefined, view));
   });
   app.get('/app/alumnos/nuevo', async (req, reply) => { const s = need(req, reply); if (!s) return; if (!canManageStudents(s)) throw new AppError(403, 'No tienes permiso para hacer esto.'); return page(reply, v.studentForm(s, req.csrfToken)); });
   app.post('/app/alumnos', async (req, reply) => {

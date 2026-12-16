@@ -6,7 +6,7 @@ import {ROLE_LABEL, staff} from '../policy.ts';
 export interface Page { title: string; body: Raw; session?: Session | null; active?: string; narrow?: boolean; crumb?: string }
 
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
-export const brandMark = () => raw('<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="9" width="12" height="21" rx="6" fill="#F2B84B"/><circle cx="22" cy="9" r="6" fill="#7FD1BE"/><rect x="17" y="18" width="12" height="12" rx="6" fill="#fff" fill-opacity=".92"/></svg>');
+export const brandMark = () => raw('<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0B1F4B"/><rect x="8" y="11" width="6" height="13" rx="3" fill="#F5B83D"/><circle cx="21" cy="10.5" r="3.5" fill="#6FA0FF"/><rect x="17.5" y="16" width="7" height="8" rx="3.5" fill="#fff"/></svg>');
 export const brandWord = () => html`<span class="word">unespacio<b>aula</b></span>`;
 
 function navItems(s: Session): {k: string; href: string; label: string; ic: string}[] {
@@ -22,12 +22,13 @@ function shell(p: Page, s: Session) {
 <div class="app">
   <aside class="side" id="side" aria-label="Navegación">
     <a class="brand" href="/app">${brandMark()}${brandWord()}</a>
-    <div class="space"><span class="space-ic">${icon(s.kind === 'academy' ? 'users' : 'user', 18)}</span><span><b>${s.workspaceName}</b><small>${ROLE_LABEL[s.role]}</small></span></div>
     <nav class="nav" aria-label="Principal">
+      <span class="grp">${staff(s.role) ? 'Trabajo diario' : 'Mi espacio'}</span>
       ${items.map(i => html`<a href="${i.href}"${raw(p.active === i.k ? ' aria-current="page"' : '')}>${icon(i.ic, 19)}<span>${i.label}</span></a>`)}
+      <span class="grp">Cuenta</span>
+      <a href="/app/cuenta"${raw(p.active === 'cuenta' ? ' aria-current="page"' : '')}>${icon('user', 19)}<span>Mi cuenta</span></a>
     </nav>
     <div class="side-foot">
-      <a class="nav-account" href="/app/cuenta"${raw(p.active === 'cuenta' ? ' aria-current="page"' : '')}><span class="avatar">${initials(s.name)}</span><span><b>${s.name}</b><small>Mi cuenta</small></span></a>
       <form method="post" action="/salir"><input type="hidden" name="_csrf" value="${s.csrf}"><button class="signout" type="submit">${icon('out', 18)}<span>Cerrar sesión</span></button></form>
     </div>
   </aside>
@@ -35,7 +36,8 @@ function shell(p: Page, s: Session) {
   <div class="main-col">
     <header class="bar">
       <button class="icon-btn menu" type="button" data-toggle="side" aria-label="Abrir menú" aria-controls="side">${icon('menu')}</button>
-      <span class="crumb">${s.workspaceName}<span class="sep">/</span><b>${p.crumb ?? p.title}</b></span>
+      <span class="crumb"><b>${p.crumb ?? p.title}</b></span>
+      <div class="bar-user"><span class="bar-who"><b>${s.name}</b><small>${ROLE_LABEL[s.role]} · ${s.workspaceName}</small></span><span class="avatar">${initials(s.name)}</span></div>
     </header>
     <main id="main" class="${p.narrow ? 'narrow' : ''}">${p.body}</main>
   </div>
@@ -70,10 +72,10 @@ export function layout(p: Page): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0E2B2C">
+<meta name="theme-color" content="#0B1F4B">
 <title>${p.title} · Unespacio Aula</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E2B2C'/%3E%3Crect x='7' y='12' width='7' height='13' rx='3.5' fill='%23F2B84B'/%3E%3Ccircle cx='21' cy='11' r='4' fill='%237FD1BE'/%3E%3C/svg%3E">
-<link rel="preload" href="/static/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230B1F4B'/%3E%3Crect x='8' y='11' width='6' height='13' rx='3' fill='%23F5B83D'/%3E%3Ccircle cx='21' cy='10.5' r='3.5' fill='%236FA0FF'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/app.js" defer></script>
 </head>

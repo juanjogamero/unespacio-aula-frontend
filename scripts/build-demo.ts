@@ -27,14 +27,14 @@ const pages: Record<string, string> = {
   '/recuperar': v.recoverPage(T),
   '/privacidad': v.privacyPage(null),
   '/invitacion/demo': v.invitePage({workspaceName: 'Refuerzo con Marta', role: 'family', email: 'ana@ejemplo.es', studentName: 'Lucía Pérez', userExists: false}, T, 'demo', null),
-  '/app': v.home(prof, {students: 3, members: 2, invitations: 1}),
+  '/app': v.home(prof, {students: 3, members: 2, invitations: 1, recent: alumnos}),
   '/app/alumnos': v.students(prof, alumnos, ''),
   '/app/alumnos/nuevo': v.studentForm(prof, T),
   '/app/alumnos/a1': v.studentDetail(prof, alumnos[0]!, T, [members[1]!], 'Invitación enviada.'),
   '/app/alumnos/a1/editar': v.studentForm(prof, T, alumnos[0]),
   '/app/personas': v.people(prof, T, members, invs),
   '/app/cuenta': v.account(prof, T),
-  '/demo/academia': v.home(adm, {students: 12, members: 5, invitations: 2}),
+  '/demo/academia': v.home(adm, {students: 12, members: 5, invitations: 2, recent: alumnos}),
   '/demo/familia': v.home(fam, {students: 0, members: 0, invitations: 0, studentName: 'Lucía Pérez'}),
 };
 const banner = `<div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;background:#F2B84B;color:#0E2B2C;padding:.45rem 1rem;border-radius:99px;box-shadow:0 4px 16px rgba(0,0,0,.2);font:600 .82rem system-ui;max-width:92vw;text-align:center">DEMOSTRACIÓN estática con datos ficticios · no guarda nada · <a style="color:#0E2B2C" href="${BASE}/demo/">ver otros perfiles</a></div>`;
