@@ -1,5 +1,5 @@
 // Genera una demo ESTÁTICA (solo maqueta con datos ficticios) para GitHub Pages. No es la aplicación real.
-import {mkdirSync, writeFileSync, cpSync, rmSync} from 'node:fs';
+import {mkdirSync, writeFileSync, cpSync, rmSync, readFileSync} from 'node:fs';
 import {join, dirname} from 'node:path';
 import * as v from '../src/views/pages.ts';
 import type {Session} from '../src/services.ts';
@@ -37,12 +37,12 @@ const pages: Record<string, string> = {
   '/demo/academia': v.home(adm, {students: 12, members: 5, invitations: 2}),
   '/demo/familia': v.home(fam, {students: 0, members: 0, invitations: 0, studentName: 'Lucía Pérez'}),
 };
-const banner = `<div style="background:#b8532f;color:#fff;text-align:center;padding:.5rem 1rem;font:600 .9rem system-ui">DEMOSTRACIÓN estática con datos ficticios · no guarda nada · <a style="color:#fff" href="${BASE}/demo/">ver otros perfiles</a></div>`;
+const banner = `<div style="background:#F2B84B;color:#0E2B2C;text-align:center;padding:.45rem 1rem;font:600 .85rem system-ui">DEMOSTRACIÓN estática con datos ficticios · no guarda nada · <a style="color:#0E2B2C" href="${BASE}/demo/">ver otros perfiles</a></div>`;
 const index = `<h1 style="font-family:Georgia">Demo de perfiles</h1><ul><li><a href="${BASE}/app/">Profesor particular</a></li><li><a href="${BASE}/demo/academia/">Administrador de academia</a></li><li><a href="${BASE}/demo/familia/">Familiar</a></li></ul>`;
 for (const [path, htmlText] of Object.entries(pages)) {
   const out = htmlText
     .replace(/(href|src|action)="\/(?!\/)([^"]*)"/g, (_m, a, p) => `${a}="${BASE}/${p.startsWith('static/') ? p : p.replace(/\?.*$/, '')}${p.startsWith('static/') || p === '' || p.endsWith('/') ? '' : '/'}"`)
-    .replace(/<body>/, `<body>${banner}`)
+    .replace(/<body([^>]*)>/, `<body$1>${banner}`)
     .replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex">')
     .replace('</body>', '<script src="' + BASE + '/static/demo.js"></script></body>');
   const f = join(OUT, path === '/' ? '' : path, 'index.html');
@@ -52,6 +52,8 @@ for (const [path, htmlText] of Object.entries(pages)) {
 mkdirSync(join(OUT, 'demo'), {recursive: true});
 writeFileSync(join(OUT, 'demo', 'index.html'), index);
 cpSync('public', join(OUT, 'static'), {recursive: true});
+const css = join(OUT, 'static', 'app.css');
+writeFileSync(css, readFileSync(css, 'utf8').replaceAll('url(/static/', `url(${BASE}/static/`));
 writeFileSync(join(OUT, 'static', 'demo.js'), `document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();alert('Esto es solo una demostración: no se guarda nada.')},true);`);
 writeFileSync(join(OUT, '404.html'), '<p style="font:1rem system-ui;padding:2rem">Esta pantalla no está en la demo. <a href="' + BASE + '/">Volver</a></p>');
 console.log('Demo generada en', OUT, Object.keys(pages).length, 'páginas');
