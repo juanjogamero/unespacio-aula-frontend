@@ -1,20 +1,20 @@
-FROM node:22-bookworm-slim AS build
+FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json ./
-RUN npm install --ignore-scripts --no-audit --no-fund
-COPY tsconfig.json ./
-COPY scripts/ scripts/
-COPY src/ src/
-COPY public/ public/
-RUN npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
+COPY package*.json ./
+RUN npm ci
+COPY tsconfig*.json ./
+COPY src ./src
+RUN npm run build
 
-FROM node:22-bookworm-slim AS runtime
-ENV NODE_ENV=production API_PORT=4173 TZ=Europe/Madrid
+FROM node:22-alpine
+ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/dist ./dist
-COPY --chown=node:node package.json ./
-COPY --chown=node:node server/ ./server/
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+COPY public ./public
+COPY migrations ./migrations
 USER node
-EXPOSE 4173
-CMD ["node","server/app.mjs"]
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:3000/salud || exit 1
+CMD ["node", "dist/server.js"]

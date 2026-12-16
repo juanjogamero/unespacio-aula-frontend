@@ -1,31 +1,36 @@
 {
-  "name": "unespacio-aula-frontend",
-  "version": "0.11.4",
+  "name": "unespacio-aula",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Unespacio Aula: enseñanza, seguimiento y centro educativo con API privada PostgreSQL",
-  "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "node scripts/build.mjs",
-    "start": "node scripts/serve.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs",
-    "check": "npm run typecheck && npm test",
-    "dev:build": "node scripts/build.mjs --development",
-    "dev": "npm run dev:build && node scripts/serve.mjs",
-    "pages:build": "node scripts/build-pages.mjs",
-    "api": "node server/app.mjs",
-    "db:migrate": "node server/db.mjs",
-    "setup:owner": "node server/setup.mjs",
-    "test:integration": "node --test tests/backend-integration.test.mjs"
-  },
+  "description": "Unespacio Aula: plataforma educativa SaaS para profesores particulares y academias pequeñas",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
-  "devDependencies": {
-    "typescript": "~5.8.3"
+  "scripts": {
+    "dev": "node --import tsx --watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "migrate": "node --import tsx src/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts"
   },
   "dependencies": {
-    "pg": "^8.16.3",
-    "busboy": "^1.6.0"
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
+    "fastify": "^5.12.10",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
   }
 }
