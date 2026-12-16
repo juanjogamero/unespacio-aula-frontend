@@ -137,7 +137,7 @@ progress.progress::-moz-progress-bar{background:var(--primary)}
 .thead+.trow{border-top:0}
 .trow:hover{background:#F7FAF9}
 .cell-main{display:flex;align-items:center;gap:.8rem;min-width:0}
-.cell-main>span{display:flex;flex-direction:column;min-width:0}
+.cell-main>span:not(.avatar){display:flex;flex-direction:column;min-width:0}
 .go{color:#8AA09D;justify-self:end}
 .searchbar{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:.2rem .3rem .2rem .8rem;max-width:26rem}
 .searchbar .ic{color:var(--muted)}

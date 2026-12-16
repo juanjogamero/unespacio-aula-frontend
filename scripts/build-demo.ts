@@ -37,7 +37,7 @@ const pages: Record<string, string> = {
   '/demo/academia': v.home(adm, {students: 12, members: 5, invitations: 2}),
   '/demo/familia': v.home(fam, {students: 0, members: 0, invitations: 0, studentName: 'Lucía Pérez'}),
 };
-const banner = `<div style="background:#F2B84B;color:#0E2B2C;text-align:center;padding:.45rem 1rem;font:600 .85rem system-ui">DEMOSTRACIÓN estática con datos ficticios · no guarda nada · <a style="color:#0E2B2C" href="${BASE}/demo/">ver otros perfiles</a></div>`;
+const banner = `<div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;background:#F2B84B;color:#0E2B2C;padding:.45rem 1rem;border-radius:99px;box-shadow:0 4px 16px rgba(0,0,0,.2);font:600 .82rem system-ui;max-width:92vw;text-align:center">DEMOSTRACIÓN estática con datos ficticios · no guarda nada · <a style="color:#0E2B2C" href="${BASE}/demo/">ver otros perfiles</a></div>`;
 const index = `<h1 style="font-family:Georgia">Demo de perfiles</h1><ul><li><a href="${BASE}/app/">Profesor particular</a></li><li><a href="${BASE}/demo/academia/">Administrador de academia</a></li><li><a href="${BASE}/demo/familia/">Familiar</a></li></ul>`;
 for (const [path, htmlText] of Object.entries(pages)) {
   const out = htmlText
