@@ -117,15 +117,15 @@ export function home(s: Session, data: {students: number; invitations: number; m
 ${head('Área personal', staffView ? s.workspaceName : undefined, staffView ? html`<a class="btn" href="/app/alumnos/nuevo">${icon('plus', 18)}Añadir alumno</a>` : '')}
 ${staffView ? html`
 <div class="cols">
-<section class="block"><div class="block-head"><h2>Alumnos recientes</h2><a class="small" href="/app/alumnos">Ver todos</a></div>
+<div class="main-blocks"><section class="block"><div class="block-head"><h2>Alumnos recientes</h2><a class="small" href="/app/alumnos">Ver todos</a></div>
 ${data.recent?.length ? html`<ul class="list">${data.recent.map(x => html`<li><a class="cell-main plain" href="/app/alumnos/${x.id}">${avatar(x.full_name)}<span><b>${x.full_name}</b><span class="muted">${x.level ?? 'Sin curso'}</span></span></a>${icon('chevron', 18)}</li>`)}</ul>` : html`<div class="empty flat">${icon('book', 24)}<p>Todavía no hay alumnos.</p></div>`}</section>
+<section class="block soon"><div class="block-head"><h2>Próximamente</h2></div><p class="muted small">Clases y calendario, tareas y entregas, resúmenes para familias. Aún no están disponibles.</p></section></div>
 <aside class="side-blocks">
 <section class="block"><div class="block-head"><h2>Primeros pasos</h2><span class="muted small">${doneN} de ${steps.length}</span></div>
 <progress class="progress" max="${steps.length}" value="${doneN}" aria-label="Primeros pasos completados">${doneN} de ${steps.length}</progress>
 <ul class="checklist">${steps.map(st => html`<li class="${st.done ? 'done' : ''}"><span class="tick">${st.done ? icon('check', 14) : ''}</span><div><b>${st.title}</b><span>${st.text}</span>${st.done ? '' : html`<a class="btn small" href="${st.href}">${st.cta}</a>`}</div></li>`)}</ul></section>
 <section class="block"><div class="block-head"><h2>Resumen</h2></div>
-<dl class="stats"><div><dt>Alumnos</dt><dd>${data.students}</dd></div><div><dt>Accesos activos</dt><dd>${data.members}</dd></div><div><dt>Invitaciones pendientes</dt><dd>${data.invitations}</dd></div></dl></section>
-<section class="block soon"><div class="block-head"><h2>Próximamente</h2></div><p class="muted small">Clases y calendario, tareas y entregas, resúmenes para familias. Aún no están disponibles.</p></section>
+<dl class="stats"><div><span class="chip c1">${icon('book', 18)}</span><dt>Alumnos</dt><dd>${data.students}</dd></div><div><span class="chip c3">${icon('users', 18)}</span><dt>Accesos activos</dt><dd>${data.members}</dd></div><div><span class="chip c2">${icon('mail', 18)}</span><dt>Invitaciones pendientes</dt><dd>${data.invitations}</dd></div></dl></section>
 </aside></div>`
 : s.role === 'academy_teacher' ? html`<div class="empty">${icon('book', 28)}<h2>Todavía no tienes grupos asignados</h2><p>Cuando el administrador te asigne un grupo, aparecerá aquí con sus alumnos.</p></div>`
 : html`<div class="empty">${icon('book', 28)}<h2>Todavía no hay nada publicado</h2><p>${s.role === 'family' ? 'Aquí verás la información que el profesorado publique sobre' : 'Aquí verás tus clases y tareas,'} ${data.studentName ? html`<b>${data.studentName}</b>` : 'tu espacio'}.</p></div>`}
@@ -156,7 +156,7 @@ export function studentDetail(s: Session, st: Student, t: string, access: Member
   const manage = canManageStudents(s);
   const has = (r: Role) => access.some(m => m.role === r);
   return layout({title: st.full_name, session: s, active: 'alumnos', crumbs: staff(s.role) ? [['Alumnos', '/app/alumnos'], [st.full_name]] : [[st.full_name]], body: html`
-<div class="profile">${avatar(st.full_name, true)}<div><h1>${st.full_name}</h1><p class="sub">${st.level ?? 'Sin curso indicado'}</p></div>${manage ? html`<a class="btn ghost" href="/app/alumnos/${st.id}/editar">${icon('edit', 18)}Editar</a>` : ''}</div>
+<div class="page-head profile"><div class="ph-main">${avatar(st.full_name, true)}<div><h1>${st.full_name}</h1><p class="sub">${st.level ?? 'Sin curso indicado'}</p></div></div>${manage ? html`<a class="btn light" href="/app/alumnos/${st.id}/editar">${icon('edit', 18)}Editar</a>` : ''}</div>
 ${okBox(ok)}${errorBox(error)}
 <div class="two">
 ${manage ? html`<section class="block pad"><div class="block-head"><h2>Accesos de ${st.full_name.split(' ')[0]}</h2></div>
